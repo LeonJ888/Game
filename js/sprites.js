@@ -102,13 +102,13 @@
     return c;
   }
 
-  // 云：若干圆相并，底部带淡蓝阴影
+  // 云：若干圆相并，顶边有月光，底部是暗影
   function cloud(w, h, puffs) {
     const c = canvas(w, h), g = c.getContext('2d');
     const inside = (x, y) => y < h && puffs.some(([px, py, pr]) => Math.hypot(x + 0.5 - px, y + 0.5 - py) < pr);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!inside(x, y)) continue;
-      g.fillStyle = !inside(x, y + 1) ? '#a9d3f2' : !inside(x, y + 3) || y > h - 4 ? '#d6ecfb' : '#ffffff';
+      g.fillStyle = !inside(x, y + 1) ? '#2a3264' : !inside(x, y + 3) || y > h - 4 ? '#3a447c' : !inside(x, y - 1) ? '#8a96cc' : '#525e9a';
       g.fillRect(x, y, 1, 1);
     }
     return c;

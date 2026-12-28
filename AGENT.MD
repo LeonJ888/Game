@@ -4,7 +4,7 @@
 
 ## 项目
 
-像素风黄金矿工网页游戏，蓝天白云下放钩挖金子。原生 JavaScript + Canvas 2D，**零依赖、无构建、无图片和音频文件**：画面由代码绘制，声音由 WebAudio 合成。界面文字为简体中文。
+像素风黄金矿工网页游戏（暗夜版）：月夜星空下，矿工借着提灯放钩挖金子。原生 JavaScript + Canvas 2D，**零依赖、无构建、无图片和音频文件**：画面由代码绘制，声音由 WebAudio 合成。界面文字为简体中文。
 
 ## 运行与测试
 
@@ -32,6 +32,7 @@
 3. **影响规则的随机数用 `this.rng`**，保证同一种子可复现；`Math.random()` 只用于新局种子和纯视觉特效。
 4. **数值改 `config.js`**，不要散落在逻辑里。
 5. **像素感**：场景只画在 320×200 的低清画布上（坐标取整，用 `rect` / `line` / `sprite`，不用带抗锯齿的 `arc` / `stroke`），再放大 4 倍。文字统一走 `text()`，不要直接 `fillText`。
+6. **夜景配色**：天空、植被、泥土用低饱和的蓝紫暗色，暖色留给提灯、金子和界面。发光一律用 `makeGlow()` + `glow()`（分级抖动、叠加混合），不用平滑渐变或 `shadowBlur`。新物品要在最深的土层上也看得清。
 
 ## 关键机制
 
@@ -67,5 +68,5 @@ title → ready → play ⇄ pause
    GM.game.startGame(); GM.game.level = 6; GM.game.setupLevel(); GM.game.setState('play'); // 第 6 关
    GM.game.money = 9999; GM.game.finishEarly(); // 直接过关
    ```
-   这样会写入最高纪录，测完执行 `localStorage.removeItem('goldminer.best')` 并刷新页面。
+   过关或失败会改写最高纪录。测试前先记下 `localStorage.getItem('goldminer.best')`，测完写回原值并刷新，不要直接删除，那可能是用户的真实成绩。
 3. 改了结构、机制或命令时，同步更新本文件。

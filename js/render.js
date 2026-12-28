@@ -72,18 +72,18 @@
   }
   function tree(ctx, x, h) {
     const y = C.GROUND_Y;
-    rect(x - 1, y - h, 3, h, '#6b4022', ctx);
-    rect(x + 1, y - h, 1, h, '#4d2c17', ctx);
-    [[-6, -h - 5, 13, 8], [-4, -h - 9, 9, 5], [-2, -h - 11, 5, 3]].forEach(([dx, dy, w, hh]) => rect(x + dx, y + dy, w, hh, '#2f8a34', ctx));
-    rect(x - 5, y - h - 5, 7, 4, '#4fb345', ctx);
-    rect(x - 3, y - h - 9, 5, 3, '#4fb345', ctx);
-    rect(x - 2, y - h - 10, 2, 1, '#8bdc62', ctx);
+    rect(x - 1, y - h, 3, h, '#33233a', ctx);
+    rect(x + 1, y - h, 1, h, '#20162a', ctx);
+    [[-6, -h - 5, 13, 8], [-4, -h - 9, 9, 5], [-2, -h - 11, 5, 3]].forEach(([dx, dy, w, hh]) => rect(x + dx, y + dy, w, hh, '#12323f', ctx));
+    rect(x - 1, y - h - 5, 7, 4, '#1d4a52', ctx); // 月亮在右，受光面朝右
+    rect(x - 1, y - h - 9, 5, 3, '#1d4a52', ctx);
+    rect(x + 1, y - h - 10, 2, 1, '#4f8a8c', ctx);
   }
   const sky = GM.makeCanvas(C.W, C.GROUND_Y);
   const land = GM.makeCanvas(C.W, C.H);
   (function buildBackground() {
     const k = sky.getContext('2d');
-    const bands = ['#3d9be9', '#52abf0', '#6bbbf5', '#88ccf8', '#a8dcfb', '#c8ebfd'];
+    const bands = ['#0b1030', '#10183f', '#18224f', '#232d61', '#333a74', '#494784'];
     const bh = C.GROUND_Y / bands.length;
     for (let y = 0; y < C.GROUND_Y; y++) for (let x = 0; x < C.W; x++) {
       const f = y / bh, i = Math.floor(f);
@@ -92,11 +92,11 @@
       rect(x, y, 1, 1, bands[Math.min(bands.length - 1, i + (next ? 1 : 0))], k);
     }
     const l = land.getContext('2d'), rng = GM.makeRng(2024);
-    hills(l, 13, 5, '#8fcf9f', '#a9dfb2', 0.021, 1);
-    hills(l, 6, 3, '#62b862', '#7fd070', 0.037, 4);
+    hills(l, 13, 5, '#222c54', '#33406e', 0.021, 1);
+    hills(l, 6, 3, '#172844', '#24405a', 0.037, 4);
     tree(l, 22, 9); tree(l, 45, 6); tree(l, 262, 7); tree(l, 292, 10);
 
-    const soil = ['#b5763f', '#a06535', '#8a542c', '#744425', '#5e361f'];
+    const soil = ['#5c4150', '#4c3547', '#3e2b3e', '#312235', '#261a2c'];
     const top = C.GROUND_Y, sh = (C.H - top) / soil.length;
     for (let x = 0; x < C.W; x++) for (let y = top; y < C.H; y++) {
       const wave = Math.sin(x * 0.05 + y * 0.02) * 3 + Math.sin(x * 0.13) * 1.5;
@@ -106,57 +106,126 @@
     }
     for (let i = 0; i < 420; i++) { // 土里的碎粒
       const x = Math.floor(rng() * C.W), y = top + 8 + Math.floor(rng() * (C.H - top - 8));
-      rect(x, y, rng() < 0.3 ? 2 : 1, 1, rng() < 0.5 ? 'rgba(255,214,150,.22)' : 'rgba(40,18,8,.28)', l);
+      rect(x, y, rng() < 0.3 ? 2 : 1, 1, rng() < 0.5 ? 'rgba(200,180,230,.16)' : 'rgba(40,18,8,.28)', l);
     }
     for (let i = 0; i < 26; i++) { // 小石子
       const x = Math.floor(rng() * C.W), y = top + 14 + Math.floor(rng() * (C.H - top - 20));
       rect(x, y, 3, 2, 'rgba(50,26,14,.4)', l);
-      rect(x, y, 2, 1, 'rgba(255,220,170,.25)', l);
+      rect(x, y, 2, 1, 'rgba(200,180,230,.2)', l);
     }
     for (let x = 0; x < C.W; x++) { // 草皮
       const d = 4 + Math.floor(rng() * 3);
-      rect(x, top, 1, d, '#4aa83c', l);
-      rect(x, top, 1, 2, '#7ddb55', l);
-      rect(x, top + d, 1, 1, '#2f7a2c', l);
-      if (rng() < 0.3) rect(x, top - 1 - Math.floor(rng() * 2), 1, 2, '#62c248', l);
+      rect(x, top, 1, d, '#1f5a4a', l);
+      rect(x, top, 1, 2, '#3d8a66', l);
+      rect(x, top + d, 1, 1, '#143a36', l);
+      if (rng() < 0.3) rect(x, top - 1 - Math.floor(rng() * 2), 1, 2, '#2f7558', l);
     }
-    for (const [x, c] of [[12, '#ff6f91'], [34, '#fff'], [70, '#ffd93b'], [88, '#ff6f91'], [214, '#fff'], [233, '#ffd93b'], [276, '#ff6f91'], [308, '#fff']]) {
-      rect(x, top - 3, 1, 3, '#2f8a34', l);
+    for (const [x, c] of [[12, '#a05a94'], [34, '#9aa6d6'], [70, '#b39a5e'], [88, '#a05a94'], [214, '#9aa6d6'], [233, '#b39a5e'], [276, '#a05a94'], [308, '#9aa6d6']]) {
+      rect(x, top - 3, 1, 3, '#1d4a42', l);
       rect(x - 1, top - 4, 3, 1, c, l); rect(x, top - 5, 1, 3, c, l);
-      rect(x, top - 4, 1, 1, '#f59b1c', l);
+      rect(x, top - 4, 1, 1, '#d9c27a', l);
     }
   })();
 
-  function drawSun() {
-    const x = 226, y = 17, a = Math.floor(clock * 2) % 2;
-    for (let i = 0; i < 8; i++) {
-      const t = (i * Math.PI) / 4, r = i % 2 === a ? 14 : 12;
-      line(x + Math.cos(t) * 10.5, y + Math.sin(t) * 10.5, x + Math.cos(t) * r, y + Math.sin(t) * r, '#ffe45c');
+  // ---------- 夜光 ----------
+  // 分级 + 棋盘抖动的光晕，叠加混合；保持像素感，不用平滑渐变
+  function makeGlow(r, rgb, alpha) {
+    const c = GM.makeCanvas(r * 2 + 1, r * 2 + 1), k = c.getContext('2d'), levels = 4;
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      const f = (1 - Math.hypot(x, y) / r) * levels;
+      if (f <= 0) continue;
+      const lv = Math.floor(f) + (f % 1 > 0.7 && (x + y) % 2 === 0 ? 1 : 0);
+      if (lv > 0) rect(x + r, y + r, 1, 1, `rgba(${rgb},${(alpha * lv) / levels})`, k);
     }
-    for (let dy = -8; dy <= 8; dy++) {
-      const w = Math.floor(Math.sqrt(68 - dy * dy));
-      rect(x - w, y + dy, w * 2 + 1, 1, dy > 4 ? '#ffc52e' : '#ffdf45');
+    return c;
+  }
+  const GLOW = {
+    moon: makeGlow(34, '150,175,255', 0.32),
+    lamp: makeGlow(38, '255,160,60', 0.36),
+    hook: makeGlow(26, '255,190,110', 0.2),
+    gem: makeGlow(13, '90,200,255', 0.38),
+    gold: makeGlow(24, '255,180,40', 0.2),
+    fly: makeGlow(4, '190,255,90', 0.5),
+  };
+  function glow(c, x, y) {
+    g.globalCompositeOperation = 'lighter';
+    g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  const stars = (() => {
+    const rng = GM.makeRng(77);
+    return Array.from({ length: 75 }, () => ({
+      x: Math.floor(rng() * C.W), y: Math.floor(rng() * 44), ph: rng() * 6.28, v: 0.8 + rng() * 2,
+      big: rng() < 0.12, c: rng() < 0.2 ? '#ffe9b8' : rng() < 0.3 ? '#a9c4ff' : '#ffffff',
+    }));
+  })();
+  function drawStars() {
+    for (const s of stars) {
+      const b = Math.sin(clock * s.v + s.ph);
+      g.globalAlpha = b > 0.3 ? 1 : b > -0.5 ? 0.6 : 0.25;
+      rect(s.x, s.y, 1, 1, s.c);
+      if (s.big && b > 0.3) { g.globalAlpha = 0.45; rect(s.x - 1, s.y, 3, 1, s.c); rect(s.x, s.y - 1, 1, 3, s.c); }
     }
-    rect(x - 4, y - 5, 3, 1, '#fff9c4'); rect(x - 5, y - 4, 1, 3, '#fff9c4');
+    g.globalAlpha = 1;
+    const t = clock % 9; // 每 9 秒一颗流星
+    if (t > 3 && t < 3.7) {
+      const f = (t - 3) / 0.7, x = 60 + (Math.floor(clock / 9) * 67) % 130 + f * 70, y = 4 + f * 26;
+      for (let i = 0; i < 14; i++) { g.globalAlpha = (1 - i / 14) * (1 - f * 0.6); rect(x - i, y - i * 0.37, 1, 1, '#e6efff'); }
+      g.globalAlpha = 1;
+    }
+  }
+  function drawMoon() {
+    const x = 226, y = 19;
+    glow(GLOW.moon, x, y);
+    for (let dy = -10; dy <= 10; dy++) for (let dx = -10; dx <= 10; dx++) {
+      if (Math.hypot(dx, dy) > 10.3) continue;
+      const lit = Math.hypot(dx + 5, dy + 3) > 9.6; // 被错位的圆切出月牙
+      if (lit) rect(x + dx, y + dy, 1, 1, Math.hypot(dx + 4, dy + 2.4) < 10.4 ? '#d9d3b4' : '#fff6d0');
+    }
+    rect(x + 6, y + 2, 2, 1, '#d9d3b4'); rect(x + 4, y + 7, 1, 1, '#d9d3b4');
   }
   function drawSky() {
     g.drawImage(sky, 0, 0);
-    drawSun();
+    drawStars();
+    drawMoon();
     // [精灵, 起始x, y, 速度]：远处的小云更慢
-    for (const [i, x0, y, v] of [[2, 100, 24, 1.5], [2, 280, 30, 1.8], [1, 20, 32, 3], [1, 190, 5, 3.4], [0, 90, 3, 5], [0, 250, 14, 4.4]]) {
+    for (const [i, x0, y, v] of [[2, 100, 24, 1.5], [2, 280, 32, 1.8], [1, 20, 32, 3], [1, 190, 5, 3.4], [0, 90, 6, 4.2]]) {
       const s = S.clouds[i], span = C.W + s.width;
       g.drawImage(s, Math.round(((x0 + clock * v) % span) - s.width), y);
     }
-    for (let i = 0; i < 2; i++) { // 小鸟
-      const x = Math.round((clock * 11 + i * 14) % 420) - 30, y = 21 + i * 5 + Math.round(Math.sin(clock + i));
-      const up = Math.floor(clock * 5 + i) % 2;
-      rect(x, y, 1, 1, '#2b4a6e');
-      rect(x - 2, y - (up ? 1 : 0), 2, 1, '#2b4a6e'); rect(x + 1, y - (up ? 1 : 0), 2, 1, '#2b4a6e');
+    for (let i = 0; i < 2; i++) { // 蝙蝠
+      const x = Math.round((clock * 17 + i * 18) % 420) - 30, y = 22 + i * 6 + Math.round(Math.sin(clock * 2.3 + i * 2) * 3);
+      const up = Math.floor(clock * 9 + i) % 2 ? -1 : 1, c = '#0a0a1c';
+      rect(x - 1, y, 3, 2, c); rect(x - 1, y - 1, 1, 1, c); rect(x + 1, y - 1, 1, 1, c);
+      rect(x - 3, y + (up < 0 ? -1 : 0), 2, 1, c); rect(x + 2, y + (up < 0 ? -1 : 0), 2, 1, c);
+      rect(x - 4, y + up, 1, 1, c); rect(x + 4, y + up, 1, 1, c);
     }
+  }
+  function drawFireflies() {
+    for (let i = 0; i < 9; i++) {
+      const home = [16, 40, 62, 84, 108, 206, 238, 268, 300][i];
+      const x = home + Math.sin(clock * 0.7 + i * 2.1) * 9, y = 50 + Math.sin(clock * 1.1 + i * 1.7) * 6;
+      if (Math.sin(clock * 1.8 + i * 2.6) < -0.2) continue; // 忽明忽暗
+      glow(GLOW.fly, x, y);
+      rect(x, y, 1, 1, '#eaff9a');
+    }
+  }
+  // 挂在绞盘架右侧的提灯，是地面的主光源
+  function drawLantern() {
+    const x = 171, y = 49;
+    line(167, y - 3, x, y - 3, '#6b4022');
+    rect(x, y - 3, 1, 2, '#2b1a12');
+    rect(x - 2, y - 1, 5, 7, '#2b1a12');
+    rect(x - 1, y, 3, 5, '#ffb13d'); rect(x, y + 1, 1, 3, '#fff6c4');
+    if (Math.sin(clock * 9) + Math.sin(clock * 23) > -1.5) glow(GLOW.lamp, x, y + 2); // 偶尔闪烁
   }
 
   // ---------- 物件 ----------
   function drawItem(o, held) {
+    if (o.type === 'diamond') glow(GLOW.gem, o.x, o.y);
+    if (o.type === 'moleGem') glow(GLOW.gem, o.x, o.y - 6);
+    if (o.type === 'goldL') glow(GLOW.gold, o.x, o.y);
     const s = S[o.type === 'moleGem' ? 'mole' : o.type];
     if (GM.ITEMS[o.type].moves) {
       const bob = !held && Math.floor(clock * 8) % 2 ? 1 : 0;
@@ -178,6 +247,7 @@
   function drawHook(game) {
     const h = game.hook, t = game.tip(), dx = Math.sin(h.angle), dy = Math.cos(h.angle), px = dy, py = -dx;
     const bx = t.x - dx * 6, by = t.y - dy * 6;
+    glow(GLOW.hook, t.x, t.y);
     line(P.x + 1, P.y, bx + 1, by, '#3b2415');
     line(P.x, P.y, bx, by, '#e8d2a0');
     if (h.item) drawItem(h.item, true);
@@ -302,7 +372,7 @@
   function drawTitle(best) {
     panel(66, 68, 188, 112);
     text('黄金矿工', 160, 88, { size: 56, align: 'center', color: '#ffd93b' });
-    text('SUNNY GOLD MINE', 160, 107, { size: 16, align: 'center', color: '#ffc27a' });
+    text('MIDNIGHT GOLD MINE', 160, 107, { size: 16, align: 'center', color: '#ffc27a' });
     text('空格 / ↓ / 点击  放钩子', 160, 122, { size: 15, align: 'center' });
     text('↑ / 点炸药图标  炸掉重物', 160, 132, { size: 15, align: 'center' });
     text('P 暂停    M 声音', 160, 142, { size: 15, align: 'center' });
@@ -358,6 +428,8 @@
       const playing = game.state !== 'title' && game.state !== 'shop';
       if (playing) for (const o of game.items) drawItem(o);
       drawMiner(game);
+      drawLantern();
+      drawFireflies();
       drawHook(game);
       drawFx();
       if (playing) drawHud(game);
