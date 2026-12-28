@@ -37,7 +37,7 @@
   //   rockLoss [小石头, 大石头] 拉到石头时按半径在两者间取值扣钱
   GM.HEROES = [
     { id: 'jinzitong', name: '金子童', perk: '天生神力', lines: ['拉起石头的速度', '变成 2.5 倍'], rockSpeed: 2.5 },
-    { id: 'weiyufei', name: '魏宇菲', perk: '精打细算', lines: ['拉起的宝石', '价值加五成'], gemMul: 1.5 },
+    { id: 'weiyufei', name: '魏宇菲', perk: '财神附体', lines: ['挖到宝石', '奖励变成 3 倍'], gemMul: 3 },
     { id: 'freya', name: 'Freya', perk: '天使祝福', lines: ['黄金和钻石价值翻倍', '拉到石头会哭哭', '还要损失 $200~$500'], goldMul: 2, gemMul: 2, rockLoss: [200, 500] },
   ];
 

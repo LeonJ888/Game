@@ -45,15 +45,15 @@ test('金子童：只有石头拉得更快', () => {
   for (const t of ['goldL', 'diamond']) assert.equal(speed('jinzitong', t), speed('weiyufei', t));
 });
 
-test('魏宇菲：宝石加五成，可与抛光剂叠加，黄金不变', () => {
+test('魏宇菲：宝石 3 倍，可与抛光剂叠加，黄金不变', () => {
   const g = playing(1, 'weiyufei');
   g.collect({ type: 'diamond' });
-  assert.equal(g.money, 900);
+  assert.equal(g.money, 1800);
   g.buffs.polish = true;
   g.collect({ type: 'diamond' });
-  assert.equal(g.money, 900 + 1350);
+  assert.equal(g.money, 1800 + 2700);
   g.collect({ type: 'goldM' });
-  assert.equal(g.money, 2350);
+  assert.equal(g.money, 4600);
 });
 
 test('Freya：黄金钻石翻倍，拉石头会哭并按大小扣 200~500，不会扣成负数', () => {

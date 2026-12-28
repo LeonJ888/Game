@@ -53,10 +53,11 @@ title → select → ready → play ⇄ pause（可回 title）
 
   | 角色 | 特性 | 规则 |
   | --- | --- | --- |
-  | 金子童 | 天生神力 | `rockSpeed`：拉石头的速度 ×2.5 |
-  | 魏宇菲 | 精打细算 | `gemMul`：宝石（钻石、钻石鼹鼠）价值 ×1.5，可与抛光剂相乘 |
-  | Freya | 天使祝福 | `goldMul` / `gemMul`：黄金和宝石 ×2；`rockLoss`：拉到石头会哭，小石头扣 200、大石头扣 500，中间按半径插值，最多扣到 0 |
+  | 金子童（黑色侧梳短发、浓直眉、细长眼、深色连帽衫） | 天生神力 | `rockSpeed`：拉石头的速度 ×2.5 |
+  | 魏宇菲（深棕带暖光的大波浪长发、珍珠耳钉、米白针织衫、金元宝） | 财神附体 | `gemMul`：宝石（钻石、钻石鼹鼠）价值 ×3，可与抛光剂相乘 |
+  | Freya（会爬的女宝宝） | 天使祝福 | `goldMul` / `gemMul`：黄金和宝石 ×2；`rockLoss`：拉到石头会哭，小石头扣 200、大石头扣 500，中间按半径插值，最多扣到 0 |
 
+- 三个角色的形象都由用户指定，改画时保留括号里的特征，不要擅自换发型、发色或服装。
 - Freya 钩到石头后用炸药炸掉就不扣钱；石头书对该角色无用，商店里不可购买。
 - 回收速度 = `RETRACT_SPEED / weight`，大力水再乘 `STRENGTH_MUL`，石头再乘角色的 `rockSpeed`，不超过空钩速度。
 - `goalFor(n)` 是累计目标；商店花费会减少 `money`，因此也会影响下一关能否达标。
@@ -70,7 +71,7 @@ title → select → ready → play ⇄ pause（可回 title）
 - **加物品**：`config.js` 的 `ITEMS` 加定义，`composition` 加数量 → `sprites.js` 的 `ICONS` 加同名画法 → 特殊效果写在 `core.js` 的 `collect()`。
 - **加商店道具**：`SHOP` 加一项 → `ICONS` 加同 `id` 的图标 → 在 `core.js` 读取 `this.buffs.<id>`。商店面板按 5 件排版，超过要改 `drawShop()`，并扩展 `main.js` 的数字键。
 - **加音效**：`SFX` 里加与事件同名的函数；`gain` 事件按 `grade`（`coin` / `rich` / `poor` / `loss`）取音效。
-- **加角色**：`GM.HEROES` 加一项 → `sprites.js` 的 `HERO_ART` 加同 `id` 的画法（表情 `idle` / `pull` / `cry` / `happy` 由 `face()` 统一处理）。选人页按 3 人排版，超过要改 `drawSelect()`。
+- **加角色**：`GM.HEROES` 加一项 → `sprites.js` 的 `HERO_ART` 加同 `id` 的画法（表情 `idle` / `pull` / `cry` / `happy` 由 `face()` 统一处理；体型特殊的像 Freya 那样自己实现 `draw()`，并用 `at()` 给出头和右肩位置）。选人页按 3 人排版，超过要改 `drawSelect()`。
 
 ## 改完检查
 

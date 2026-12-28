@@ -90,7 +90,6 @@
   const GLOW = {
     moon: makeGlow(36, '170,185,255', 0.5), lamp: makeGlow(42, '255,170,80', 0.5), hook: makeGlow(24, '255,200,130', 0.28),
     gem: makeGlow(14, '100,210,255', 0.55), gold: makeGlow(26, '255,190,60', 0.32), fly: makeGlow(5, '200,255,110', 0.8),
-    halo: makeGlow(34, '255,235,170', 0.35),
   };
   function glow(o, x, y) {
     g.globalCompositeOperation = 'lighter';
@@ -194,20 +193,19 @@
     return h.item && game.retractSpeed() < 60 ? 'pull' : 'idle';
   }
   function drawMiner(game) {
-    const h = game.hook, id = game.hero.id, art = GM.heroArm(id), pose = heroPose(game);
+    const h = game.hook, id = game.hero.id, pose = heroPose(game), art = GM.heroArt(id, pose);
     draw(S.rig, P.x, C.GROUND_Y);
-    const hx = HERO_X + (pose === 'pull' && !calm ? Math.sin(clock * 38) * 0.5 : 0);
-    if (id === 'freya') glow(GLOW.halo, hx, FOOT_Y - 20);
+    const hx = HERO_X + art.dx + (pose === 'pull' && !calm ? Math.sin(clock * 38) * 0.5 : 0);
     draw(GM.heroSprite(id, pose, 1, true), hx, FOOT_Y);
     // 右臂握着随绳长转动的摇把
     const a = h.len * 0.16, cx = 153, cy = C.GROUND_Y - 8.5, ex = cx + Math.cos(a) * 3.6, ey = cy + Math.sin(a) * 3.6;
     inked([[cx, cy], [ex, ey]], '#9aa3bd', 1);
-    inked([[hx + 4.6, FOOT_Y - 10.6], [ex - 2, ey + 1], [ex, ey]], art.arm, art.armW * 0.85);
+    inked([[hx + art.shoulder[0], FOOT_Y + art.shoulder[1]], [ex - 2, ey + 1], [ex, ey]], art.arm, art.armW * 0.85);
     g.fillStyle = '#ffdcbc'; g.beginPath(); g.arc(ex, ey, 1.5, 0, 7); g.fill();
     if (pose === 'pull' || pose === 'cry') for (let i = 0; i < (pose === 'cry' ? 4 : 2); i++) { // 汗滴 / 眼泪飞溅
       const f = (clock * 1.5 + i * 0.27) % 1, s = pose === 'cry' && i % 2 ? 1 : -1;
       g.fillStyle = '#8ad6ff'; g.beginPath();
-      g.ellipse(hx + s * (6 + f * 8), FOOT_Y - 20 - Math.sin(f * 3.1) * 5 + f * 7, 0.9, 1.4, 0, 0, 7); g.fill();
+      g.ellipse(hx + art.head[0] + s * (6 + f * 8), FOOT_Y + art.head[1] - 2 - Math.sin(f * 3.1) * 5 + f * 7, 0.9, 1.4, 0, 0, 7); g.fill();
     }
     if (Math.sin(clock * 9) + Math.sin(clock * 23) > -1.7 || calm) glow(GLOW.lamp, P.x + 11, C.GROUND_Y - 8.6);
   }
@@ -291,8 +289,12 @@
     drawFireflies(HOME_GROUND);
     const bounce = (i) => (calm ? 0 : Math.abs(Math.sin(clock * 2.4 + i * 0.9)) * 3);
     draw(S.goldL[0], 40, 137, { scale: 1.1 }); draw(S.goldM[1], 57, 141); draw(S.goldL[2], 281, 137, { scale: 1.1 }); draw(S.diamond, 262, 141, { scale: 1.2 });
-    glow(GLOW.halo, 226, HOME_GROUND - 40);
-    GM.HEROES.forEach((h, i) => draw(GM.heroSprite(h.id, 'happy', 1.75), 94 + i * 66, HOME_GROUND + 2 - bounce(i), { off: i }));
+    GM.HEROES.forEach((h, i) => {
+      const x = 94 + i * 66, s = GM.heroSprite(h.id, h.id === 'freya' ? 'idle' : 'happy', 1.75);
+      if (h.id !== 'freya' || calm) return draw(s, x, HOME_GROUND + 2 - bounce(i), { off: i });
+      // 宝宝在草地上来回爬
+      draw(s, x - 6 + Math.sin(clock * 0.8) * 9, HOME_GROUND + 2, { flip: Math.cos(clock * 0.8) < 0 });
+    });
     text('黄金矿工', 160, 31 + (calm ? 0 : Math.sin(clock * 1.5)), { size: 38, align: 'center', color: '#ffd23f', title: true });
     text('MIDNIGHT GOLD MINE', 160, 60, { size: 9, align: 'center', color: '#ffd9a8' });
     if (best) text('最高纪录 $' + best, 160, 73, { size: 8, align: 'center', color: '#b6ff7a' });
