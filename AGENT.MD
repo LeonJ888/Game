@@ -47,7 +47,7 @@ title → select → ready → play ⇄ pause（可回 title）
 ```
 
 - 坐标和字号的单位都是逻辑像素（320×200），画布变换统一放大 4 倍。
-- 竖屏手机上 `layout()` 会把画布转 90° 铺满，玩家把手机横过来看。
+- 竖屏手机上 `layout()` 会把画布转 90° 铺满，玩家把手机横过来看。只在触屏（`pointer: coarse`）且宽度小于 700 时转；电脑窄窗口保持正向。
 - 钩子 `hook.mode`：`swing` → `extend` → `retract` → `swing`。只有 `retract` 且钩着东西时能用炸药。
 - 角色特性由 `GM.HEROES` 的字段驱动，`core.js` 不按角色 id 写分支：
 

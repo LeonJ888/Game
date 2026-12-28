@@ -9,11 +9,12 @@
   try { game.hero = GM.HEROES.find((h) => h.id === localStorage.getItem('goldminer.hero')) || game.hero; } catch (e) { /* 忽略 */ }
   GM.view.init(canvas);
 
-  // 手机竖着拿时把画面转 90° 铺满，不依赖系统的自动旋转
+  // 手机竖着拿时把画面转 90° 铺满，不依赖系统的自动旋转；电脑窗口再窄也不转
+  const phone = window.matchMedia('(pointer: coarse)');
   let turned = false;
   function layout() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    turned = vh > vw && Math.min(vw, vh) < 700;
+    turned = phone.matches && vh > vw && vw < 700;
     const [aw, ah] = turned ? [vh, vw] : [vw, vh];
     const w = Math.min(aw, (ah * C.W) / C.H);
     canvas.style.width = w + 'px';
