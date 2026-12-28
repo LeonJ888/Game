@@ -1,0 +1,19 @@
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# Claude Code 的个人设置（launch.json 是共享的，保留）
+.claude/settings.local.json
+.claude/worktrees/
+
+# 依赖、日志、密钥
+node_modules/
+*.log
+.env
+.env.*

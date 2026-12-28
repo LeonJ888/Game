@@ -1,0 +1,15 @@
+html, body { margin: 0; height: 100%; background: #3a2216; overflow: hidden; }
+body { display: grid; place-items: center; }
+canvas {
+  display: block;
+  /* 画面固定 16:10，按窗口等比缩放 */
+  width: min(100vw, 160vh);
+  width: min(100dvw, 160dvh);
+  height: auto;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
