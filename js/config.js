@@ -33,12 +33,13 @@
   };
 
   // 可选矿工。特性全部由这些字段驱动，core.js 不按角色 id 写分支：
+  //   gem 宝石在该角色眼里的样子（sprites.js 的 ICONS 名），只换外观，内部仍叫 diamond；
   //   rockSpeed 拉石头的速度倍率；goldMul / gemMul 黄金 / 宝石价值倍率；
   //   rockLoss [小石头, 大石头] 拉到石头时按半径在两者间取值扣钱
   GM.HEROES = [
-    { id: 'jinzitong', name: '金子童', perk: '天生神力', lines: ['拉起石头的速度', '变成 2.5 倍'], rockSpeed: 2.5 },
-    { id: 'weiyufei', name: '魏宇菲', perk: '财神附体', lines: ['挖到宝石', '奖励变成 3 倍'], gemMul: 3 },
-    { id: 'freya', name: 'Freya', perk: '天使祝福', lines: ['黄金和钻石价值翻倍', '拉到石头会哭哭', '还要损失 $200~$500'], goldMul: 2, gemMul: 2, rockLoss: [200, 500] },
+    { id: 'jinzitong', name: '金子童', perk: '天生神力', gem: 'console', lines: ['拉起石头的速度', '变成 2.5 倍'], rockSpeed: 2.5 },
+    { id: 'weiyufei', name: '魏宇菲', perk: '财神附体', gem: 'handbag', lines: ['挖到奢侈品包包', '奖励变成 3 倍'], gemMul: 3 },
+    { id: 'freya', name: 'Freya', perk: '天使祝福', gem: 'bottle', lines: ['黄金和奶瓶价值翻倍', '拉到石头会哭哭', '还要损失 $200~$500'], goldMul: 2, gemMul: 2, rockLoss: [200, 500] },
   ];
 
   GM.SHOP = [
@@ -46,7 +47,7 @@
     { id: 'strength', name: '大力水', desc: '下关拉得更快',   price: (l) => 120 + l * 25 },
     { id: 'clover',   name: '四叶草', desc: '下关袋子更值钱', price: (l) => 50 + l * 10 },
     { id: 'rockbook', name: '石头书', desc: '下关石头值8倍',  price: (l) => 40 + l * 10 },
-    { id: 'polish',   name: '抛光剂', desc: '下关钻石加五成', price: (l) => 100 + l * 30 },
+    { id: 'polish',   name: '抛光剂', desc: '下关宝贝加五成', price: (l) => 100 + l * 30 },
   ];
 
   // 第 n 关「新增」的目标金额；关卡目标是累计值

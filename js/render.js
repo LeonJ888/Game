@@ -142,6 +142,7 @@
   }
 
   // ---------- 物件 ----------
+  let gemArt = S.diamond; // 当前角色的宝贝，每帧在 draw() 里更新
   function drawItem(o, held) {
     const off = o.look + o.r;
     if (o.type === 'diamond') glow(GLOW.gem, o.x, o.y);
@@ -149,10 +150,10 @@
     if (o.type === 'goldL') glow(GLOW.gold, o.x, o.y);
     if (GM.ITEMS[o.type].moves) {
       const bob = held ? 0 : Math.abs(Math.sin(clock * 9)) * 1.2;
-      if (o.type === 'moleGem') draw(S.diamond, o.x - o.dir * 1.5, o.y - 8 - bob, { scale: 0.85 });
+      if (o.type === 'moleGem') draw(gemArt, o.x - o.dir * 1.5, o.y - 9 - bob, { scale: 0.85 });
       return draw(S.mole, o.x, o.y - bob, { flip: o.dir < 0 });
     }
-    const s = S[o.type];
+    const s = o.type === 'diamond' ? gemArt : S[o.type];
     draw(Array.isArray(s) ? s[o.look] : s, o.x, o.y, { off });
     if (o.type.startsWith('gold') || o.type === 'diamond') { // 偶尔闪一下
       const t = (clock * 0.7 + o.look * 0.7 + ((o.r * 7) % 5) * 0.4 + o.x * 0.01) % 3;
@@ -310,6 +311,7 @@
       const on = h === game.hero, x = 9 + i * 103, y = on ? 24 : 27, cx = x + 48;
       paper(x, y, 96, 138, on ? '#ffe9a6' : '#cfc6dc');
       draw(GM.heroSprite(h.id, on ? 'happy' : 'idle', 1.75), cx, y + 67, { off: i });
+      draw(S[h.gem], x + 82, y + 17, { scale: 1.15, rot: 0.15 }); // 该角色的宝贝
       text(h.name, cx, y + 78, { size: 12, align: 'center', ink: true });
       paper(cx - 27, y + 87, 54, 13, on ? ORANGE : GREY);
       text(h.perk, cx, y + 93.5, { size: 9, align: 'center', ink: true });
@@ -382,6 +384,7 @@
         g.drawImage(playScene, 0, 0, C.W, C.H); // 垫一层，抖动时边缘不露底
         g.translate(j(), j());
       }
+      gemArt = S[game.hero.gem];
       const shop = game.state === 'shop';
       drawSky(false);
       if (!shop) for (const o of game.items) drawItem(o);

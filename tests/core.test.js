@@ -35,6 +35,10 @@ test('首页 → 选角色 → 开局，失败后可换角色', () => {
   assert.equal(g.state, 'select');
 });
 
+test('每位角色都有自己的宝贝外观', () => {
+  assert.deepEqual(GM.HEROES.map((h) => h.gem), ['console', 'handbag', 'bottle']);
+});
+
 test('金子童：只有石头拉得更快', () => {
   const speed = (id, type) => {
     const g = playing(1, id);
