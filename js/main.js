@@ -6,7 +6,29 @@
   const STEP = 1 / 60;
   const info = { best: 0, isBest: false };
   try { info.best = Number(localStorage.getItem('goldminer.best')) || 0; } catch (e) { /* 隐私模式 */ }
+  try { game.hero = GM.HEROES.find((h) => h.id === localStorage.getItem('goldminer.hero')) || game.hero; } catch (e) { /* 忽略 */ }
   GM.view.init(canvas);
+
+  // 手机竖着拿时把画面转 90° 铺满，不依赖系统的自动旋转
+  let turned = false;
+  function layout() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    turned = vh > vw && Math.min(vw, vh) < 700;
+    const [aw, ah] = turned ? [vh, vw] : [vw, vh];
+    const w = Math.min(aw, (ah * C.W) / C.H);
+    canvas.style.width = w + 'px';
+    canvas.style.height = (w * C.H) / C.W + 'px';
+    canvas.style.transform = 'translate(-50%,-50%)' + (turned ? ' rotate(90deg)' : '');
+  }
+  function toGame(e) { // 屏幕坐标 → 逻辑坐标
+    const dx = e.clientX - window.innerWidth / 2, dy = e.clientY - window.innerHeight / 2;
+    const k = C.W / parseFloat(canvas.style.width);
+    const [x, y] = turned ? [dy, -dx] : [dx, dy];
+    return [x * k + C.W / 2, y * k + C.H / 2];
+  }
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', layout);
+  layout();
 
   function saveBest() {
     info.isBest = game.money > info.best;
@@ -18,6 +40,7 @@
   function dispatchEvents() {
     for (const e of game.drainEvents()) {
       if (e.type === 'clear' || e.type === 'over') saveBest();
+      if (e.type === 'start') { try { localStorage.setItem('goldminer.hero', game.hero.id); } catch (err) { /* 忽略 */ } }
       GM.view.onEvent(e);
       GM.audio.play(e.type === 'gain' ? e.grade : e.type);
     }
@@ -30,19 +53,27 @@
     else if (id === 'pause') game.togglePause();
     else if (id === 'dynamite') game.useDynamite();
     else if (id === 'finish') game.finishEarly();
+    else if (id === 'home') game.goHome();
+    else if (id === 'select') game.goSelect();
+    else if (id === 'prev') game.cycleHero(-1);
+    else if (id === 'next') game.cycleHero(1);
+    else if (id.startsWith('hero')) game.pickHero(Number(id.slice(4)));
     else if (id.startsWith('buy')) game.buy(Number(id.slice(3)));
     else game.primary();
     dispatchEvents();
+    GM.view.draw(game, 0, info); // 立即更新按钮区域，紧接着的点击才能命中新页面
   }
 
   const KEYS = {
     Space: 'primary', Enter: 'primary', ArrowDown: 'primary', KeyS: 'primary',
     ArrowUp: 'dynamite', KeyW: 'dynamite', KeyP: 'pause', Escape: 'pause', KeyM: 'mute', KeyN: 'finish',
+    ArrowLeft: 'prev', KeyA: 'prev', ArrowRight: 'next', KeyD: 'next',
   };
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const num = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
-    const id = num ? 'buy' + (num[1] - 1) : KEYS[e.code];
+    const id = num ? (game.state === 'select' ? 'hero' : 'buy') + (num[1] - 1)
+      : e.code === 'Escape' && game.state === 'select' ? 'home' : KEYS[e.code];
     if (!id) return;
     e.preventDefault();
     if (!e.repeat) act(id);
@@ -50,12 +81,15 @@
 
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button) return;
-    const r = canvas.getBoundingClientRect();
-    const id = GM.view.hit(((e.clientX - r.left) / r.width) * C.W, ((e.clientY - r.top) / r.height) * C.H);
-    // 对局中点空白处等于放钩；商店和结算页只认按钮
+    const id = GM.view.hit(...toGame(e));
+    // 对局中点空白处等于放钩；首页、选人、商店和结算页只认按钮
     if (id) act(id);
-    else if (['title', 'ready', 'play', 'pause'].includes(game.state)) act('primary');
+    else if (['ready', 'play'].includes(game.state)) act('primary');
   });
+
+  // iOS 只在抬手 / 点击时允许启动声音
+  for (const t of ['pointerup', 'touchend', 'click']) window.addEventListener(t, () => GM.audio.unlock());
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const autoPause = () => { if (game.state === 'play') { game.togglePause(); dispatchEvents(); } };
   window.addEventListener('blur', autoPause);

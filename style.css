@@ -1,15 +1,14 @@
-html, body { margin: 0; height: 100%; background: #120d1a; overflow: hidden; }
-body { display: grid; place-items: center; }
+html, body { margin: 0; height: 100%; background: #120d1a; overflow: hidden; overscroll-behavior: none; }
+/* 尺寸和旋转由 main.js 的 layout() 设置 */
 canvas {
-  display: block;
-  /* 画面固定 16:10，按窗口等比缩放 */
-  width: min(100vw, 160vh);
-  width: min(100dvw, 160dvh);
-  height: auto;
+  position: fixed;
+  left: 50%;
+  top: 50%;
   outline: none;
   cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }

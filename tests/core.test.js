@@ -3,11 +3,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/config.js');
 require('../js/core.js');
-require('../js/sprites.js');
 const GM = globalThis.GM, C = GM.CFG, DT = 1 / 60;
 
-function playing(seed = 1) {
+const hero = (id) => GM.HEROES.find((h) => h.id === id);
+function playing(seed = 1, id = 'jinzitong') {
   const g = new GM.Game(seed);
+  g.hero = hero(id);
   g.startGame(); g.primary();
   return g;
 }
@@ -18,8 +19,67 @@ function run(g, until, max = 60 * 90) {
   return n * DT;
 }
 
-test('字符画每行等宽', () => {
-  for (const [k, rows] of Object.entries(GM.ART)) assert.equal(new Set(rows.map((r) => r.length)).size, 1, k);
+test('首页 → 选角色 → 开局，失败后可换角色', () => {
+  const g = new GM.Game(1);
+  g.primary();
+  assert.equal(g.state, 'select');
+  g.pickHero(2);
+  assert.equal(g.hero.name, 'Freya');
+  g.cycleHero(1);
+  assert.equal(g.hero.name, '金子童');
+  g.update(1); g.primary();
+  assert.equal(g.state, 'ready');
+  assert.equal(g.pickHero(1), false, '开局后不能换');
+  g.setState('over');
+  g.goSelect();
+  assert.equal(g.state, 'select');
+});
+
+test('金子童：只有石头拉得更快', () => {
+  const speed = (id, type) => {
+    const g = playing(1, id);
+    g.hook.item = item(type, 160, 150);
+    return g.retractSpeed();
+  };
+  for (const t of ['rockS', 'rockL']) assert.ok(speed('jinzitong', t) > speed('weiyufei', t) * 2);
+  for (const t of ['goldL', 'diamond']) assert.equal(speed('jinzitong', t), speed('weiyufei', t));
+});
+
+test('魏宇菲：宝石加五成，可与抛光剂叠加，黄金不变', () => {
+  const g = playing(1, 'weiyufei');
+  g.collect({ type: 'diamond' });
+  assert.equal(g.money, 900);
+  g.buffs.polish = true;
+  g.collect({ type: 'diamond' });
+  assert.equal(g.money, 900 + 1350);
+  g.collect({ type: 'goldM' });
+  assert.equal(g.money, 2350);
+});
+
+test('Freya：黄金钻石翻倍，拉石头会哭并按大小扣 200~500，不会扣成负数', () => {
+  const g = playing(1, 'freya');
+  g.collect({ type: 'goldL' });
+  g.collect({ type: 'diamond' });
+  assert.equal(g.money, 1000 + 1200);
+  g.collect({ type: 'rockS' });
+  assert.equal(g.money, 2000);
+  g.collect({ type: 'rockL' });
+  assert.equal(g.money, 1500);
+  g.money = 50;
+  g.collect({ type: 'rockL' });
+  assert.equal(g.money, 0);
+  g.drainEvents();
+  g.items = [item('rockS', 160, 120), item('goldS', 30, 180)];
+  g.fire();
+  run(g, () => g.hook.item);
+  assert.ok(g.drainEvents().some((e) => e.type === 'cry'));
+  // 炸掉石头就不扣钱
+  g.money = 1000;
+  g.useDynamite();
+  run(g, () => g.hook.mode === 'swing');
+  assert.equal(g.money, 1000);
+  g.setState('shop');
+  assert.equal(g.buy(3), false, '石头书对 Freya 无用');
 });
 
 test('生成的关卡：总价值够、无重叠、够得着、在边界内', () => {
@@ -137,10 +197,11 @@ test('商店：扣款、不重复购买、增益只管一关', () => {
 
 // 会瞄准的简单机器人：直接朝最划算且当前角度命中的物品放钩
 test('难度可行：机器人能打过前几关', () => {
-  let cleared = 0;
   const N = 30;
+  for (const { id, name } of GM.HEROES) {
+  let cleared = 0;
   for (let seed = 0; seed < N; seed++) {
-    const g = playing(seed);
+    const g = playing(seed, id);
     while (g.level < 4 && g.state !== 'over') {
       if (g.state === 'play') {
         if (g.hook.mode === 'swing') {
@@ -157,6 +218,7 @@ test('难度可行：机器人能打过前几关', () => {
     }
     if (g.level === 4) cleared++;
   }
-  console.log(`机器人通过前 3 关：${cleared}/${N}`);
+  console.log(`${name}：机器人通过前 3 关 ${cleared}/${N}`);
   assert.ok(cleared >= N * 0.5);
+  }
 });

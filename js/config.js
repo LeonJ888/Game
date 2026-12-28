@@ -20,9 +20,9 @@
 
   // r：碰撞半径；weight：越大拉得越慢
   GM.ITEMS = {
-    goldS:   { name: '小金块', r: 5,  value: 50,  weight: 1.4 },
-    goldM:   { name: '金块',   r: 8,  value: 100, weight: 2.4 },
-    goldL:   { name: '大金块', r: 14, value: 500, weight: 6 },
+    goldS:   { name: '小金块', r: 5,  value: 50,  weight: 1.4, gold: true },
+    goldM:   { name: '金块',   r: 8,  value: 100, weight: 2.4, gold: true },
+    goldL:   { name: '大金块', r: 14, value: 500, weight: 6, gold: true },
     rockS:   { name: '石头',   r: 6,  value: 10,  weight: 3.2, rock: true },
     rockL:   { name: '大石头', r: 11, value: 20,  weight: 6.5, rock: true },
     diamond: { name: '钻石',   r: 5,  value: 600, weight: 1.1, gem: true },
@@ -31,6 +31,15 @@
     moleGem: { name: '钻石鼹鼠', r: 6, value: 605, weight: 1.2, moves: true, gem: true },
     tnt:     { name: '炸药桶', r: 7,  value: 0,   weight: 1 },
   };
+
+  // 可选矿工。特性全部由这些字段驱动，core.js 不按角色 id 写分支：
+  //   rockSpeed 拉石头的速度倍率；goldMul / gemMul 黄金 / 宝石价值倍率；
+  //   rockLoss [小石头, 大石头] 拉到石头时按半径在两者间取值扣钱
+  GM.HEROES = [
+    { id: 'jinzitong', name: '金子童', perk: '天生神力', lines: ['拉起石头的速度', '变成 2.5 倍'], rockSpeed: 2.5 },
+    { id: 'weiyufei', name: '魏宇菲', perk: '精打细算', lines: ['拉起的宝石', '价值加五成'], gemMul: 1.5 },
+    { id: 'freya', name: 'Freya', perk: '天使祝福', lines: ['黄金和钻石价值翻倍', '拉到石头会哭哭', '还要损失 $200~$500'], goldMul: 2, gemMul: 2, rockLoss: [200, 500] },
+  ];
 
   GM.SHOP = [
     { id: 'dynamite', name: '炸药',   desc: '炸掉钩上的重物', price: (l) => 60 + l * 15 },

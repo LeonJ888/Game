@@ -53,7 +53,8 @@
     constructor(seed) {
       this.rng = GM.makeRng(seed === undefined ? (Math.random() * 2 ** 32) : seed);
       this.events = [];
-      this.state = 'title'; // title → ready → play ⇄ pause → clear → shop → ready … / over
+      this.hero = GM.HEROES[0];
+      this.state = 'title'; // title → select → ready → play ⇄ pause → clear → shop → ready … / over
       this.reset();
     }
 
@@ -81,6 +82,19 @@
 
     setState(s) { this.state = s; this.stateTime = 0; }
 
+    pickHero(index) {
+      if (this.state !== 'select' || !GM.HEROES[index]) return false;
+      this.hero = GM.HEROES[index];
+      this.emit('pick');
+      return true;
+    }
+    cycleHero(step) {
+      const n = GM.HEROES.length;
+      return this.pickHero((GM.HEROES.indexOf(this.hero) + step + n) % n);
+    }
+    goHome() { if (['select', 'pause', 'over'].includes(this.state)) this.setState('title'); }
+    goSelect() { if (['title', 'over'].includes(this.state)) { this.setState('select'); this.emit('pick'); } }
+
     startGame() { this.reset(); this.setState('ready'); this.emit('start'); }
 
     nextLevel() { this.level++; this.setupLevel(); this.setState('ready'); this.emit('start'); }
@@ -93,7 +107,8 @@
     // 主操作键：在不同状态下含义不同
     primary() {
       switch (this.state) {
-        case 'title': this.startGame(); break;
+        case 'title': this.goSelect(); break;
+        case 'select': if (this.stateTime > 0.25) this.startGame(); break;
         case 'ready': this.setState('play'); break;
         case 'play': this.fire(); break;
         case 'pause': this.togglePause(); break;
@@ -138,14 +153,16 @@
       return GM.SHOP.map((s) => {
         const price = s.price(this.level);
         const owned = s.id !== 'dynamite' && !!this.nextBuffs[s.id];
-        return { id: s.id, name: s.name, desc: s.desc, price, owned, affordable: this.money >= price };
+        // 拉石头要扣钱的角色买石头书没有意义，直接不卖
+        const useless = s.id === 'rockbook' && !!this.hero.rockLoss;
+        return { useless, id: s.id, name: s.name, desc: s.desc, price, owned, affordable: this.money >= price };
       });
     }
 
     buy(index) {
       if (this.state !== 'shop') return false;
       const s = this.shopItems()[index];
-      if (!s || s.owned || !s.affordable) { this.emit('deny'); return false; }
+      if (!s || s.owned || s.useless || !s.affordable) { this.emit('deny'); return false; }
       this.money -= s.price;
       if (s.id === 'dynamite') this.dynamite++;
       else this.nextBuffs[s.id] = true;
@@ -170,10 +187,24 @@
     collect(item) {
       const d = GM.ITEMS[item.type];
       if (item.type === 'bag') return this.openBag();
+      if (d.rock && this.hero.rockLoss) return this.lose(this.rockLossFor(d));
       let v = d.value;
       if (d.rock && this.buffs.rockbook) v *= 8;
-      if (d.gem && this.buffs.polish) v = Math.round(v * 1.5);
+      if (d.gold) v *= this.hero.goldMul || 1;
+      if (d.gem) v *= (this.hero.gemMul || 1) * (this.buffs.polish ? 1.5 : 1);
+      v = Math.round(v);
       this.gain(v, d.rock ? 'poor' : v >= 500 ? 'rich' : 'coin');
+    }
+
+    rockLossFor(d) {
+      const [min, max] = this.hero.rockLoss, a = GM.ITEMS.rockS.r, b = GM.ITEMS.rockL.r;
+      return Math.round(min + ((max - min) * (d.r - a)) / (b - a));
+    }
+
+    lose(v) { // 最多扣到 0
+      const real = Math.min(v, this.money);
+      this.money -= real;
+      this.emit('gain', { label: '-$' + real, value: -real, grade: 'loss' });
     }
 
     openBag() {
@@ -199,7 +230,10 @@
     retractSpeed() {
       const it = this.hook.item;
       let s = C.RETRACT_SPEED;
-      if (it) s = (s / GM.ITEMS[it.type].weight) * (this.buffs.strength ? C.STRENGTH_MUL : 1);
+      if (it) {
+        const d = GM.ITEMS[it.type];
+        s = (s / d.weight) * (this.buffs.strength ? C.STRENGTH_MUL : 1) * ((d.rock && this.hero.rockSpeed) || 1);
+      }
       return Math.min(s, C.RETRACT_SPEED);
     }
 
@@ -244,6 +278,7 @@
             this.items = this.items.filter((o) => o !== hit);
             h.item = hit;
             this.emit('grab', { x: t.x, y: t.y, item: hit.type });
+            if (GM.ITEMS[hit.type].rock && this.hero.rockLoss) this.emit('cry');
           }
         } else if (t.x < 3 || t.x > C.W - 3 || t.y > C.H - 5) h.mode = 'retract';
       } else {
