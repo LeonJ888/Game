@@ -1,4 +1,4 @@
-html, body { margin: 0; height: 100%; background: #120d1a; overflow: hidden; overscroll-behavior: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 /* 尺寸和旋转由 main.js 的 layout() 设置 */
 canvas {
   position: fixed;

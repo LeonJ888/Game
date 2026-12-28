@@ -1,6 +1,6 @@
 // 绘制。全部使用 320×200 的逻辑坐标，由画布变换放大 RES 倍。
 (function (root) {
-  const GM = root.GM, C = GM.CFG, S = GM.sprites, P = C.PIVOT, INK = GM.INK, RES = GM.RES;
+  const GM = root.GM, C = GM.CFG, S = GM.sprites, P = C.PIVOT, INK = GM.INK, RES = GM.RES, T = GM.THEME, NIGHT = GM.SCENE === 'night';
   const HERO_X = 139, FOOT_Y = C.GROUND_Y - 2.5;
   const HOME_GROUND = 146;
   const CREAM = '#fdf3da', DARK = '#3a2b4c';
@@ -8,6 +8,7 @@
   const touch = root.matchMedia('(pointer: coarse)').matches;
   let g = null, clock = 0, buttons = [];
   let particles = [], popups = [], booms = [], shake = 0, cryUntil = 0, joyUntil = 0;
+  const petJoy = { bumbie: 0, wowo: 0 }; // 首页点宠物时跳一跳
 
   const boil = (offset = 0) => (calm ? 0 : Math.floor(clock * 4.5 + offset) % GM.FRAMES);
   function draw(s, x, y, o = {}) {
@@ -88,24 +89,24 @@
     return { c, r };
   }
   const GLOW = {
-    moon: makeGlow(36, '170,185,255', 0.5), lamp: makeGlow(42, '255,170,80', 0.5), hook: makeGlow(24, '255,200,130', 0.28),
+    sun: makeGlow(30, '255,244,190', 0.85), moon: makeGlow(36, '170,185,255', 0.5), lamp: makeGlow(42, '255,170,80', 0.5), hook: makeGlow(24, '255,200,130', 0.28),
     gem: makeGlow(14, '100,210,255', 0.55), gold: makeGlow(26, '255,190,60', 0.32), fly: makeGlow(5, '200,255,110', 0.8),
   };
-  function glow(o, x, y) {
-    g.globalCompositeOperation = 'lighter';
+  // soft：普通叠色。蓝天上用 lighter 会过曝发青
+  function glow(o, x, y, soft) {
+    if (!soft) g.globalCompositeOperation = 'lighter';
     g.drawImage(o.c, x - o.r, y - o.r, o.r * 2, o.r * 2);
     g.globalCompositeOperation = 'source-over';
   }
 
-  // ---------- 夜空 ----------
+  // ---------- 天空 ----------
   const playScene = GM.paintScene(C.GROUND_Y, 2024);
   const homeScene = GM.paintScene(HOME_GROUND, 77);
   const stars = (() => {
     const rng = GM.makeRng(5);
     return Array.from({ length: 60 }, () => ({ x: rng() * C.W, y: rng(), ph: rng() * 6.28, v: 0.7 + rng() * 1.6, s: 0.35 + rng() * 0.75 }));
   })();
-  function drawSky(home) {
-    g.drawImage(home ? homeScene : playScene, 0, 0, C.W, C.H);
+  function drawStars(home) {
     const depth = home ? 105 : 40;
     stars.forEach((s, i) => {
       g.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.sin(clock * s.v + s.ph));
@@ -119,19 +120,35 @@
       g.beginPath(); g.moveTo(x - 16, y - 6); g.lineTo(x, y); g.stroke();
       draw(S.star, x, y);
     }
+  }
+  function drawSky(home) {
+    g.drawImage(home ? homeScene : playScene, 0, 0, C.W, C.H);
+    if (NIGHT) drawStars(home);
     const mx = home ? 282 : 100, my = home ? 26 : 19;
-    glow(GLOW.moon, mx + 3, my);
-    draw(S.moon, mx, my, { rot: Math.sin(clock * 0.8) * 0.05 });
+    glow(NIGHT ? GLOW.moon : GLOW.sun, mx + (NIGHT ? 3 : 0), my, !NIGHT);
+    draw(NIGHT ? S.moon : S.sun, mx, my, { rot: Math.sin(clock * 0.8) * 0.05 });
     for (const [i, x0, y, v] of home ? [[0, 20, 24, 3.4], [1, 150, 84, 2.4], [2, 240, 58, 1.6], [1, 320, 96, 2.9]] : [[2, 60, 30, 1.6], [1, 200, 12, 3], [0, 330, 27, 4]]) {
       const s = S.clouds[i], span = C.W + s.w;
       draw(s, ((x0 + clock * v) % span) - s.w / 2, y, { off: i });
     }
     for (let i = 0; i < 2; i++) {
       const x = ((clock * 16 + i * 20) % 430) - 30, y = (home ? 70 : 24) + i * 6 + Math.sin(clock * 2.3 + i * 2) * 3;
-      draw(Math.floor(clock * 7 + i) % 2 ? S.bat : S.batUp, x, y, { scale: 0.8 });
+      const up = Math.floor(clock * (NIGHT ? 7 : 4) + i) % 2;
+      draw(NIGHT ? (up ? S.bat : S.batUp) : up ? S.bird : S.birdUp, x, y, { scale: 0.8 });
     }
   }
+  // 白天是蝴蝶，晚上是萤火虫
+  function drawButterflies(ground) {
+    [[30, '#ff9cc4'], [92, '#fff3a0'], [236, '#ffffff'], [290, '#ffb35c']].forEach(([home, color], i) => {
+      const x = home + Math.sin(clock * 0.6 + i * 2.1) * 13, y = ground - 11 + Math.sin(clock * 1.3 + i * 1.7) * 5;
+      const flap = calm ? 1 : 0.35 + 0.65 * Math.abs(Math.sin(clock * 9 + i));
+      g.fillStyle = color; g.strokeStyle = INK; g.lineWidth = 0.4;
+      for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * 1.3 * flap, y, 1.4 * flap, 1.8, s * 0.4, 0, 7); g.fill(); g.stroke(); }
+      stroke([[x, y - 1.2], [x, y + 1.4]], INK, 0.6);
+    });
+  }
   function drawFireflies(ground) {
+    if (!NIGHT) return drawButterflies(ground);
     [16, 40, 62, 84, 108, 214, 238, 268, 300].forEach((home, i) => {
       const b = Math.sin(clock * 1.8 + i * 2.6);
       if (b < -0.2) return;
@@ -151,7 +168,7 @@
     if (GM.ITEMS[o.type].moves) {
       const bob = held ? 0 : Math.abs(Math.sin(clock * 9)) * 1.2;
       if (o.type === 'moleGem') draw(gemArt, o.x - o.dir * 1.5, o.y - 9 - bob, { scale: 0.85 });
-      return draw(S.mole, o.x, o.y - bob, { flip: o.dir < 0 });
+      return draw(o.type === 'golem' ? S.golem : S.mole, o.x, o.y - bob, { flip: o.dir < 0 });
     }
     const s = o.type === 'diamond' ? gemArt : S[o.type];
     draw(Array.isArray(s) ? s[o.look] : s, o.x, o.y, { off });
@@ -170,7 +187,7 @@
   function drawHook(game) {
     const h = game.hook, t = game.tip(), dx = Math.sin(h.angle), dy = Math.cos(h.angle), px = dy, py = -dx;
     const bx = t.x - dx * 6, by = t.y - dy * 6;
-    glow(GLOW.hook, t.x, t.y);
+    if (NIGHT) glow(GLOW.hook, t.x, t.y);
     const wob = Math.sin(clock * 5) * Math.min(1, h.len / 120); // 绳子轻微晃动
     g.strokeStyle = INK; g.lineCap = 'round';
     for (const [c, w] of [[INK, 2], ['#ecd6a2', 1]]) {
@@ -208,8 +225,28 @@
       g.fillStyle = '#8ad6ff'; g.beginPath();
       g.ellipse(hx + art.head[0] + s * (6 + f * 8), FOOT_Y + art.head[1] - 2 - Math.sin(f * 3.1) * 5 + f * 7, 0.9, 1.4, 0, 0, 7); g.fill();
     }
-    if (Math.sin(clock * 9) + Math.sin(clock * 23) > -1.7 || calm) glow(GLOW.lamp, P.x + 11, C.GROUND_Y - 8.6);
+    if (NIGHT && (Math.sin(clock * 9) + Math.sin(clock * 23) > -1.7 || calm)) glow(GLOW.lamp, P.x + 11, C.GROUND_Y - 8.6);
   }
+
+  // 宠物在地面上跑，嘴里叼着刚挖出来的东西
+  function drawPet(game) {
+    const p = game.pet;
+    if (!p) return;
+    const y = C.GROUND_Y + 1, hop = calm || p.phase === 'dig' ? 0 : Math.abs(Math.sin(clock * 14)) * 2;
+    if (p.phase === 'dig') {
+      draw(GM.petSprite(p.who, 'run'), p.x - p.dir * 6, y, { flip: p.dir < 0, rot: calm ? 0 : p.dir * (0.18 + Math.sin(clock * 30) * 0.06) });
+      g.globalAlpha = 0.35 + p.t * 0.65; drawItem(p.item, true); g.globalAlpha = 1;
+      if (Math.random() < 0.3) burst(p.x, C.GROUND_Y + 2, 2, T.dust, 30);
+      return;
+    }
+    draw(GM.petSprite(p.who, 'run'), p.x, y - hop, { flip: p.dir < 0 });
+    if (p.item) {
+      const s = p.item.type === 'diamond' ? gemArt : S[p.item.type][p.item.look];
+      draw(s, p.x + p.dir * 17, y - 9 - hop, { scale: Math.min(0.9, 6 / p.item.r) });
+    }
+    if (p.phase !== 'out') text(PET_NAME[p.who] + '来帮忙啦', Math.max(40, Math.min(280, p.x)), y - 29 - hop, { size: 7.5, align: 'center', color: '#ffe9a6' });
+  }
+  const PET_NAME = { bumbie: 'Bumbie', wowo: '喔喔' };
 
   // ---------- 特效 ----------
   function burst(x, y, n, colors, speed) {
@@ -220,8 +257,9 @@
   }
   const POP = { rich: '#ffe45c', coin: '#b6ff7a', poor: '#d5dbe6', loss: '#ff8f80' };
   function onEvent(e) {
+    if (e.type === 'petTap') petJoy[e.who] = clock + 1.2;
     if (e.type === 'start') { particles = []; popups = []; booms = []; shake = cryUntil = joyUntil = 0; }
-    if (e.type === 'grab') burst(e.x, e.y, 9, isRock({ type: e.item }) ? ['#a9acc0', '#61435f'] : ['#ffdc4a', '#75506a'], 35);
+    if (e.type === 'grab') burst(e.x, e.y, 9, isRock({ type: e.item }) ? ['#a9acc0', T.dust[1]] : ['#ffdc4a', T.dust[0]], 35);
     if (e.type === 'gain') {
       popups.push({ label: e.label, life: 1.4, color: POP[e.grade], big: e.grade === 'rich' || e.grade === 'loss' });
       if (e.grade === 'loss') cryUntil = clock + 2;
@@ -267,6 +305,8 @@
     text('金钱', 6, 9); text('$' + game.money, 25, 9, { color: game.money >= game.goal ? '#b6ff7a' : '#ffe45c', size: 10 });
     text('目标', 6, 21); text('$' + game.goal, 25, 21, { color: '#ffc68a', size: 10 });
     text(game.hero.perk, 6, 32, { size: 7, color: '#ffd9ef' });
+    if (game.relay) text('全家接力', 314, 32, { align: 'right', size: 7, color: '#ffd9ef' });
+    if (game.combo > 1) text(`连击 ×${game.combo}　+${Math.round((game.comboMul() - 1) * 100)}%`, 6, 43, { size: 8.5, color: '#ffb35c' });
     let bx = 44;
     for (const id of Object.keys(game.buffs)) { draw(S[id], bx, 32, { scale: 0.75 }); bx += 11; }
     const hurry = game.time <= 10 && game.state === 'play';
@@ -282,30 +322,43 @@
     button('dynamite', '', 194, 36, 36, 19, { fill: game.hook.item && game.dynamite > 0 ? ORANGE : GREY });
     draw(S.dynamite, 203, 45.5);
     text('×' + game.dynamite, 210, 45.5, { ink: true, size: 9.5 });
-    if (game.canFinish()) button('finish', '下一关', 238, 36, 42, 19);
+    if (game.canFinish()) button('finish', '过关 +$' + game.timeBonus(), 238, 36, 62, 19, { size: 8.5 });
   }
 
-  function drawHome(game, best) {
+  const heroName = (id) => GM.HEROES.find((h) => h.id === id).name;
+  function drawHome(info) {
     drawSky(true);
     drawFireflies(HOME_GROUND);
     const bounce = (i) => (calm ? 0 : Math.abs(Math.sin(clock * 2.4 + i * 0.9)) * 3);
-    draw(S.goldL[0], 40, 137, { scale: 1.1 }); draw(S.goldM[1], 57, 141); draw(S.goldL[2], 281, 137, { scale: 1.1 }); draw(S.diamond, 262, 141, { scale: 1.2 });
+    draw(S.goldL[0], 9, 138, { scale: 1.1 }); draw(S.goldL[2], 300, 137, { scale: 1.1 }); draw(S.goldM[1], 281, 142);
+    // 两只宠物小小地挨着坐在一边，不写名字，免得像可选角色；点一下会叫
+    [['wowo', 54], ['bumbie', 36]].forEach(([id, x], i) => {
+      const hop = clock < petJoy[id] && !calm ? Math.abs(Math.sin(clock * 11)) * 5 : 0;
+      draw(GM.petSprite(id, 'sit', 0.9), x, HOME_GROUND + 3 - hop, { off: i * 2 });
+      buttons.push({ id: 'pet_' + id, x: x - 9, y: 118, w: 19, h: 34 });
+    });
     GM.HEROES.forEach((h, i) => {
-      const x = 94 + i * 66, s = GM.heroSprite(h.id, h.id === 'freya' ? 'idle' : 'happy', 1.75);
+      const x = 98 + i * 64, s = GM.heroSprite(h.id, h.id === 'freya' ? 'idle' : 'happy', 1.75);
       if (h.id !== 'freya' || calm) return draw(s, x, HOME_GROUND + 2 - bounce(i), { off: i });
       // 宝宝在草地上来回爬
-      draw(s, x - 6 + Math.sin(clock * 0.8) * 9, HOME_GROUND + 2, { flip: Math.cos(clock * 0.8) < 0 });
+      draw(s, x - 3 + Math.sin(clock * 0.8) * 8, HOME_GROUND + 2, { flip: Math.cos(clock * 0.8) < 0 });
     });
-    text('黄金矿工', 160, 31 + (calm ? 0 : Math.sin(clock * 1.5)), { size: 38, align: 'center', color: '#ffd23f', title: true });
-    text('MIDNIGHT GOLD MINE', 160, 60, { size: 9, align: 'center', color: '#ffd9a8' });
-    if (best) text('最高纪录 $' + best, 160, 73, { size: 8, align: 'center', color: '#b6ff7a' });
-    button('primary', '开始游戏', 114, 156, 92, 25, { size: 15, fill: YELLOW, margin: 5 });
-    text(touch ? '点屏幕放钩子，点炸药炸掉重物' : '空格 / 点击 放钩子　↑ 用炸药　P 暂停　M 声音', 160, 191, { size: 7.5, align: 'center', color: '#f3e2ff' });
+    text('黄金矿工', 160, 29 + (calm ? 0 : Math.sin(clock * 1.5)), { size: 36, align: 'center', color: '#ffd23f', title: true });
+    text(T.subtitle, 160, 56, { size: 9, align: 'center', color: '#ffe9b8' });
+    const best = [info.best && '最高纪录 $' + info.best, info.bestRelay && '接力纪录 $' + info.bestRelay].filter(Boolean).join('　');
+    if (best) text(best, 160, 68, { size: 8, align: 'center', color: '#b6ff7a' });
+    const s = info.save;
+    if (s) {
+      text(`存档：${s.relay ? '全家接力' : heroName(s.hero)} · 第 ${s.level} 关 · $${s.money}`, 160, 79, { size: 8, align: 'center', color: '#fff3c4' });
+      button('continue', '继续游戏', 82, 157, 92, 25, { size: 15, fill: YELLOW, margin: 4 });
+      button('select', '新的一局', 184, 159, 58, 21, { size: 10, fill: GREY, margin: 4 });
+    } else button('primary', '开始游戏', 114, 157, 92, 25, { size: 15, fill: YELLOW, margin: 5 });
+    text(touch ? '点屏幕放钩子，点炸药炸掉重物' : '空格 / 点击 放钩子　↑ 用炸药　P 暂停　M 声音', 160, 191.5, { size: 7.5, align: 'center', color: '#f3e2ff' });
   }
 
-  function drawSelect(game) {
+  function drawSelect(game, info) {
     drawSky(true);
-    dim(0.5);
+    dim(T.dim);
     text('选择你的矿工', 160, 13, { size: 15, align: 'center', color: '#ffd23f', title: true });
     GM.HEROES.forEach((h, i) => {
       const on = h === game.hero, x = 9 + i * 103, y = on ? 24 : 27, cx = x + 48;
@@ -318,15 +371,18 @@
       h.lines.forEach((l, n) => text(l, cx, y + 108 + n * 10.5, { size: 8, align: 'center', ink: true }));
       buttons.push({ id: 'hero' + i, x: x - 2, y: 22, w: 101, h: 144 });
     });
+    if (info.save) text('开新局会覆盖存档', 312, 14, { size: 7, align: 'right', color: '#ffc68a' });
     button('home', '返回', 9, 173, 44, 19, { fill: GREY });
     button('primary', '出发挖矿！', 114, 171, 92, 23, { size: 13, fill: YELLOW });
+    button('relay', '全家接力 每关换人', 218, 173, 93, 19, { size: 9, fill: ORANGE });
   }
 
   function drawReady(game) {
-    paper(88, 88, 144, 62, CREAM);
-    text('第 ' + game.level + ' 关', 160, 102, { size: 15, align: 'center', ink: true, title: true });
-    text('目标金额 $' + game.goal, 160, 121, { size: 11.5, align: 'center', ink: true, color: '#b3541e' });
-    text('限时 ' + C.LEVEL_TIME + ' 秒', 160, 137, { size: 8.5, align: 'center', ink: true });
+    paper(88, 86, 144, 78, CREAM);
+    text('第 ' + game.level + ' 关', 160, 100, { size: 15, align: 'center', ink: true, title: true });
+    text('目标金额 $' + game.goal, 160, 118, { size: 11.5, align: 'center', ink: true, color: '#b3541e' });
+    text(game.resumed ? '接着挖，还剩 ' + Math.ceil(game.time) + ' 秒' : '限时 ' + C.LEVEL_TIME + ' 秒，早过关有奖金', 160, 134, { size: 8.5, align: 'center', ink: true });
+    text(`${game.relay ? '这一棒：' : ''}${game.hero.name} · ${game.hero.perk}`, 160, 149, { size: 8.5, align: 'center', ink: true });
   }
   function drawResult(game, info) {
     const win = game.state === 'clear';
@@ -335,10 +391,10 @@
     draw(GM.heroSprite(game.hero.id, win ? 'happy' : 'cry', 1.75), 97, 143);
     text(win ? '过关！' : '时间到', 190, 82, { size: 20, align: 'center', ink: true, title: true, color: win ? '#2f8a4a' : '#c43a3a' });
     text('金钱 $' + game.money, 190, 103, { size: 11, align: 'center', ink: true, color: '#b3541e' });
-    text(win ? '目标 $' + game.goal : '还差 $' + (game.goal - game.money), 190, 117, { align: 'center', ink: true });
+    text(!win ? '还差 $' + (game.goal - game.money) : game.bonus && game.bonus.value ? `剩 ${game.bonus.sec} 秒，奖金 +$${game.bonus.value}` : '目标 $' + game.goal, 190, 117, { align: 'center', ink: true });
     if (win) button('primary', '去商店', 155, 136, 70, 20, { size: 11, fill: YELLOW });
     else {
-      text(info.isBest ? '新纪录！' : '最高纪录 $' + info.best, 190, 128, { size: 7.5, align: 'center', ink: true });
+      text(info.isBest ? '新纪录！' : (game.relay ? '接力纪录 $' + info.bestRelay : '最高纪录 $' + info.best), 190, 128, { size: 7.5, align: 'center', ink: true });
       button('primary', '再来一局', 136, 138, 58, 20, { size: 10, fill: YELLOW });
       button('select', '换矿工', 202, 138, 50, 20, { size: 10 });
     }
@@ -349,6 +405,7 @@
     text('矿工商店', 14, 75, { size: 14, ink: true, title: true });
     text('金钱 $' + game.money, 305, 71, { align: 'right', ink: true, color: '#b3541e' });
     text('下关目标 $' + GM.goalFor(game.level + 1), 305, 81.5, { align: 'right', size: 8, ink: true });
+    if (game.relay) text('下一棒：' + game.nextHero().name, 90, 76, { size: 9, ink: true, color: '#2f6a8a' });
     game.shopItems().forEach((s, i) => {
       const x = 13 + i * 59.5, y = 91, w = 55, h = 70, ok = !s.owned && !s.useless && s.affordable;
       button('buy' + i, '', x, y, w, h, { fill: ok ? '#ffdf9a' : '#cdc6d2', margin: 1 });
@@ -377,8 +434,8 @@
       if (game.state !== 'pause') { clock += dt; stepFx(dt); }
       buttons = [];
       g.setTransform(RES, 0, 0, RES, 0, 0);
-      if (game.state === 'title') return drawHome(game, info.best);
-      if (game.state === 'select') return drawSelect(game);
+      if (game.state === 'title') return drawHome(info);
+      if (game.state === 'select') return drawSelect(game, info);
       if (shake > 0 && !calm && game.state !== 'pause') {
         const j = () => (Math.random() - 0.5) * 10 * shake;
         g.drawImage(playScene, 0, 0, C.W, C.H); // 垫一层，抖动时边缘不露底
@@ -389,6 +446,7 @@
       drawSky(false);
       if (!shop) for (const o of game.items) drawItem(o);
       drawMiner(game);
+      if (!shop) drawPet(game);
       drawHook(game);
       drawFireflies(C.GROUND_Y);
       drawFx();

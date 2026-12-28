@@ -46,6 +46,11 @@
     pick: () => note(660, ac.currentTime, 0.08, 'triangle', 0.18, 880),
     cry: () => [0, 0.28, 0.56].forEach((t) => note(700, ac.currentTime + t, 0.24, 'triangle', 0.2, 380)),
     loss: () => seq([60, 56, 51], 0.12, 0.12),
+    combo: (e) => note(hz(76 + Math.min(e.n, 8) * 2), ac.currentTime + 0.12, 0.14, 'triangle', 0.16),
+    // 宠物：Bumbie 汪汪，喔喔喵
+    pet: (e) => (e.who === 'bumbie'
+      ? [0, 0.17].forEach((t) => note(420, ac.currentTime + t, 0.1, 'sawtooth', 0.13, 190))
+      : (note(520, ac.currentTime, 0.16, 'triangle', 0.2, 860), note(860, ac.currentTime + 0.15, 0.3, 'triangle', 0.18, 430))),
     buy: () => seq([79, 84, 91], 0.06, 0.12),
     deny: () => note(140, ac.currentTime, 0.15, 'square', 0.1),
     clear: () => seq([72, 76, 79, 84, 79, 84], 0.1, 0.13),
@@ -79,7 +84,7 @@
       }
       if (ac && ac.state === 'suspended') ac.resume();
     },
-    play(name) { if (ac && !muted && SFX[name]) SFX[name](); },
+    play(name, e) { if (ac && !muted && SFX[name]) SFX[name](e); },
     music(on) {
       if (!ac || on === !!timer) return;
       if (on) { nextAt = ac.currentTime + 0.05; timer = setInterval(schedule, 80); }

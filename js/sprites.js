@@ -6,6 +6,28 @@
   const FRAMES = 3;
   const INK = '#1e1830';
 
+  const THEMES = {
+    day: {
+      subtitle: 'SUNNY GOLD MINE', page: '#3f8fcb', dim: 0.28,
+      sky: ['#3fa4ea', '#86ccf6', '#dcf3fc'], skyLines: ['rgba(255,255,255,.17)', 'rgba(30,110,200,.07)'],
+      hills: [['#93d48c', '#5fa868'], ['#6cc072', '#3f8f58']], tree: ['#8a5a3c', '#4aa858', '#b6ec9c'],
+      soil: ['#cf935e', '#bb7d4a', '#a56a3d', '#8e5733', '#77472b'], soilInk: 'rgba(80,40,15,.4)',
+      soilLines: ['rgba(255,235,190,.1)', 'rgba(70,30,8,.12)'], pebble: 'rgba(255,236,205,.35)',
+      turf: '#5cbf5c', blades: ['#9be685', '#3f9a48'], stem: '#3f9a48',
+      cloud: ['#ffffff', '#86aecd', 0.35], dust: ['#cf935e', '#a56a3d'],
+    },
+    night: {
+      subtitle: 'MIDNIGHT GOLD MINE', page: '#120d1a', dim: 0.5,
+      sky: ['#141a45', '#2a3470', '#5a5596'], skyLines: ['rgba(150,170,255,.07)', 'rgba(8,8,40,.1)'],
+      hills: [['#333c78', '#5a66a8'], ['#264a66', '#4a7a90']], tree: ['#5a3c4a', '#2c6a68', '#7fc0a8'],
+      soil: ['#75506a', '#61435f', '#503754', '#412c48', '#33223b'], soilInk: 'rgba(25,12,35,.4)',
+      soilLines: ['rgba(255,215,235,.06)', 'rgba(18,6,28,.13)'], pebble: 'rgba(230,200,230,.22)',
+      turf: '#3f8a68', blades: ['#6bbf88', '#2f7560'], stem: '#2f7560',
+      cloud: ['#5d6bab', '#aab6ec', 0.8], dust: ['#75506a', '#61435f'],
+    },
+  };
+  const T = (GM.THEME = THEMES[GM.SCENE]);
+
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
     c.width = Math.ceil(w); c.height = Math.ceil(h);
@@ -172,6 +194,14 @@
       p.word('TNT', 0, 0.3, 5.4, INK);
       p.line([[0, -7], [1, -9.5], [3, -9.5]], '#d8c9a0', 0.8); p.dot(3.4, -9.6, 1, '#ffb020');
     },
+    golem(p) { // 石头怪：长了脚、会跑的石头
+      for (const x of [-3, 3]) p.limb([[x, 4], [x + 0.8, 7.6]], '#6c6f86', 1.6);
+      p.shape([[-7.4, 1], [-6.4, -4.6], [-1.6, -7.4], [4, -6.4], [7.4, -1.6], [6.4, 4], [0, 5.8], [-5.6, 4.6]], { fill: '#8d90a6', w: 0.9 });
+      p.line([[-5, -2.6], [-3.4, -4.8]], '#dfe2f0', 1);
+      for (const x of [0.4, 4.6]) { p.dot(x, -1.4, 1.5, '#fff'); p.dot(x + 0.5, -1.2, 0.75, INK); }
+      p.line([[-1.4, -3.8], [1.6, -3]], INK, 0.9, 0.1); p.line([[3.6, -3], [6.2, -3.8]], INK, 0.9, 0.1);
+      p.line([[0.6, 2.4], [2, 1.6], [3.2, 2.4], [4.6, 1.6]], INK, 0.7, 0.1);
+    },
     mole(p) {
       p.shape([[-8, 2], [-6, -4], [1, -5.5], [6, -2.5], [8.5, 1.5], [6, 4], [-5, 4.5]], { fill: '#94674a' });
       for (const x of [-4, 0, 4]) p.line([[x, 4], [x + 0.8, 5.6]], '#ff9fa8', 1.3);
@@ -212,6 +242,17 @@
       p.line([[-1.6, 0], [1.6, 0]], '#fff3c4', 0.5); p.line([[0, -1.9], [0, 1.9]], '#fff3c4', 0.5);
       p.line([[-0.8, -0.8], [0.8, 0.8]], '#fff3c4', 0.35); p.line([[0.8, -0.8], [-0.8, 0.8]], '#fff3c4', 0.35);
     },
+    sun(p) {
+      for (let i = 0; i < 10; i++) {
+        const a = i * 0.628, c = Math.cos(a), s = Math.sin(a);
+        p.line([[c * 8.6, s * 8.6], [c * 11, s * 11]], '#f09a2a', 1.6);
+      }
+      p.ell(0, 0, 7, 7, { fill: '#ffd23f', ink: '#d98a1e', hatch: 0.6 });
+      for (const x of [-2.4, 2.4]) { p.line([[x - 1, -0.6], [x, -1.6], [x + 1, -0.6]], INK, 0.7, 0.05); p.dot(x * 1.7, 1.4, 1, 'rgba(255,110,80,.55)'); }
+      p.line([[-1.8, 1.6], [0, 3], [1.8, 1.6]], INK, 0.7, 0.05);
+    },
+    bird(p) { p.line([[-5, -2.6], [-2.6, -2.8], [0, 0.6], [2.6, -2.8], [5, -2.6]], '#3a4a6a', 1.1); },
+    birdUp(p) { p.line([[-4.6, 1.8], [-2.4, -0.4], [0, 0.4], [2.4, -0.4], [4.6, 1.8]], '#3a4a6a', 1.1); },
     moon(p) {
       p.shape([[2, -11], [9, -7], [11.5, 1], [8, 9], [0, 11.5], [-7, 8], [-1, 6.5], [4, 1], [4, -5]], { fill: '#ffe9a0', ink: '#a98a4a' });
       p.line([[5.6, -1], [7, 0], [8.4, -0.8]], INK, 0.6); // 打瞌睡的月亮
@@ -226,9 +267,73 @@
   const cloud = (w, h) => sprite(w + 6, h + 6, (p) => {
     const a = w / 2, b = h / 2;
     p.shape([[-a, b * 0.6], [-a * 0.9, -b * 0.2], [-a * 0.5, -b * 0.4], [-a * 0.3, -b * 1.2], [a * 0.25, -b * 1.3], [a * 0.4, -b * 0.4], [a * 0.8, -b * 0.6], [a * 1.05, b * 0.4], [a * 0.7, b], [-a * 0.7, b]],
-      { fill: '#5d6bab', ink: '#aab6ec', w: 0.7, hatch: 0.8 });
+      { fill: T.cloud[0], ink: T.cloud[1], w: 0.7, hatch: T.cloud[2] });
   });
   S.clouds = [cloud(50, 14), cloud(36, 11), cloud(24, 8)];
+
+  // ---------- 宠物（朝右，原点在脚下）：约克夏 Bumbie 和灰白英短喔喔 ----------
+  const PET_ART = {
+    // 金棕色脸、竖耳朵、灰黑背毛、毛茸茸
+    bumbie: {
+      back: '#565a70', chest: '#e6b06c', leg: '#d99a55',
+      tail(p, x, y) { p.line([[x, y], [x - 4, y - 2], [x - 5.4, y - 6]], INK, 4); p.line([[x, y], [x - 4, y - 2], [x - 5.4, y - 6]], '#565a70', 2.8); },
+      head(p) {
+        for (const s of [-1, 1]) {
+          p.shape([[s * 6, -2.4], [s * 6.6, -10.4], [s * 1.4, -5.4]], { fill: '#c07a3c', smooth: false, jit: 0.2 });
+          p.shape([[s * 5, -4.4], [s * 5.5, -8.2], [s * 2.8, -5.6]], { fill: '#f0a090', ink: null, smooth: false, hatch: 0 });
+        }
+        p.shape([[-4, -6], [-1.6, -7], [0, -5.8], [2, -7.2], [4.4, -5.8], [6.6, -2.6], [6, -0.4], [7.4, 1.8], [5.6, 3], [5.4, 5.4], [2.8, 5.2], [0.6, 7], [-2, 5.4], [-4.8, 5.4], [-5.2, 3], [-7.2, 1.8], [-6, -0.6], [-6.6, -3]], { fill: '#e2a65e', smooth: false, jit: 0.25 });
+        p.ell(0.6, 2.6, 3.6, 2.6, { fill: '#f6d7a4', ink: null, hatch: 0.4 });
+        for (const l of [[[-3.4, -5.6], [-4.2, -2.6]], [[3.8, -5.6], [4.8, -2.6]], [[0.2, -5.4], [0.4, -2.8]], [[-5, 1.6], [-4, 4.2]], [[5.4, 1.6], [4.6, 4.2]]]) p.line(l, '#b06d30', 0.6);
+        for (const x of [-2.4, 3.4]) { p.dot(x, -0.6, 1.25, '#2a1712'); p.dot(x + 0.4, -1, 0.4, '#fff'); }
+        p.ell(0.6, 1.5, 1.4, 1, { fill: INK, ink: null, hatch: 0 });
+        p.line([[-1, 3.5], [0.6, 3.2], [2.2, 3.5]], INK, 0.6, 0.05);
+        p.ell(0.7, 4.5, 0.9, 1.1, { fill: '#ff8f9c', w: 0.4, hatch: 0 });
+      },
+    },
+    // 圆脸、全黑圆眼、鼻梁一道白、嘴下连着一块圆形深灰斑
+    wowo: {
+      back: '#6d7084', chest: '#f7f4f0', leg: '#f7f4f0',
+      tail(p, x, y) { p.line([[x, y], [x - 5, y + 0.4], [x - 7.4, y - 3]], INK, 4.6); p.line([[x, y], [x - 5, y + 0.4], [x - 7.4, y - 3]], '#5d6074', 3.4); },
+      head(p) {
+        for (const s of [-1, 1]) {
+          p.shape([[s * 7, -1.6], [s * 6.7, -10], [s * 1.2, -5.4]], { fill: '#6d7084', smooth: false, jit: 0.15 });
+          p.shape([[s * 5.8, -4.2], [s * 5.7, -8], [s * 2.8, -5.5]], { fill: '#f3a9ac', ink: null, smooth: false, hatch: 0 });
+        }
+        p.ell(0, 0, 7.4, 6.2, { fill: '#6d7084', hatch: 0.7 });
+        p.shape([[0.5, -5.2], [1.4, -1], [4.6, 1.4], [4.8, 4.6], [1.6, 6.2], [-0.8, 6.2], [-3.8, 4.6], [-3.6, 1.4], [-0.4, -1]], { fill: '#fbf8f4', ink: null, hatch: 0.3 });
+        for (const x of [-3, 4]) { p.dot(x, -0.4, 1.6, '#17121f'); p.dot(x + 0.5, -1, 0.55, '#fff'); p.dot(x - 0.5, 0.3, 0.25, '#fff'); } // 全黑圆眼，两点高光
+        p.dot(0.5, 4.5, 1.35, '#4d5064');
+        p.dot(0.5, 1.5, 0.85, '#f08a94');
+        for (const s of [-1, 1]) p.line([[0.5, 2.4], [0.5 + s * 1, 3.4], [0.5 + s * 2.1, 2.5]], INK, 0.6, 0.05);
+        for (const x of [-4.4, 5.4]) p.dot(x, 1.8, 1, 'rgba(255,130,130,.45)');
+        for (const s of [-1, 1]) for (const d of [0, 1.3]) p.line([[0.5 + s * 4, 2.2 + d], [0.5 + s * 8.4, 1.6 + d * 1.6]], '#e9e6f2', 0.35);
+      },
+    },
+  };
+  function drawPet(p, id, pose, frame) {
+    const a = PET_ART[id], at = (x, y, f) => { p.k.save(); p.k.translate(x, y); f(); p.k.restore(); };
+    if (pose === 'sit') {
+      a.tail(p, -6.5, -2);
+      p.shape([[-8.4, -0.4], [-9, -6], [-5.6, -12], [-0.6, -14.4], [4, -11], [3, 0]], { fill: a.back });
+      p.shape([[-1.6, -13], [5, -12.6], [6.4, -7], [5.8, -0.6], [-0.8, -0.6], [-2.8, -6]], { fill: a.chest, hatch: 0.5 });
+      p.ell(-5.2, -2.6, 3.4, 2.7, { fill: a.leg, hatch: 0.6 });
+      for (const x of [0.4, 4.4]) { p.limb([[x, -6], [x, -1.6]], a.leg, 2); p.ell(x + 0.5, -0.8, 1.9, 1.1, { fill: a.leg, w: 0.6, hatch: 0 }); }
+      at(1.6, -16.4, () => a.head(p));
+    } else { // 跑：四条腿轮流前后摆
+      const sw = [2.6, 0, -2.6][frame];
+      a.tail(p, -8, -7);
+      for (const [x, s] of [[-6, 1], [-3.6, -1], [4, -1], [6, 1]]) p.limb([[x, -4.6], [x + s * sw, -0.8]], a.leg, 1.7);
+      p.shape([[-9, -5], [-8.4, -9], [-2, -10], [5, -9.6], [7.6, -6.4], [5, -3], [-6.6, -3]], { fill: a.back });
+      p.shape([[-5, -3.6], [2, -5.4], [7.4, -7.6], [6.6, -3.2], [0, -2.6]], { fill: a.chest, ink: null, hatch: 0.4 });
+      at(9, -11, () => { p.k.scale(0.82, 0.82); a.head(p); });
+    }
+  }
+  const petCache = {};
+  GM.petSprite = (id, pose, zoom = 1) => {
+    const key = [id, pose, zoom].join();
+    return petCache[key] || (petCache[key] = sprite(38, 32, (p, frame) => drawPet(p, id, pose, frame), { ox: 18, oy: 29, zoom }));
+  };
 
   // ---------- 矿工角色（原点在两脚之间） ----------
   const SKIN = '#ffdcbc';
@@ -402,17 +507,17 @@
   }, { ox: 42, oy: 24 });
 
   // ---------- 背景 ----------
-  // 夜空、远山、树、土层；ground 是地表高度，首页与对局共用
+  // 天空、远山、树、土层；ground 是地表高度，首页与对局共用
   GM.paintScene = function (ground, seed) {
     const c = makeCanvas(C.W * RES, C.H * RES), k = c.getContext('2d');
     k.scale(RES, RES);
     const p = new Pen(k, seed), W = C.W, H = C.H, rnd = p.rng;
     const g = k.createLinearGradient(0, 0, 0, ground);
-    g.addColorStop(0, '#141a45'); g.addColorStop(0.6, '#2a3470'); g.addColorStop(1, '#5a5596');
+    [0, 0.6, 1].forEach((at, i) => g.addColorStop(at, T.sky[i]));
     k.fillStyle = g; k.fillRect(0, 0, W, ground + 2);
     for (let i = 0; i < ground * 7; i++) { // 蜡笔涂出的天空
       const x = rnd() * W, y = rnd() * ground, l = 12 + rnd() * 34;
-      p.line([[x, y], [x + l / 2, y - 1 + p.j(1)], [x + l, y - 2.4]], rnd() < 0.5 ? 'rgba(150,170,255,.07)' : 'rgba(8,8,40,.1)', 0.8 + rnd());
+      p.line([[x, y], [x + l / 2, y - 1 + p.j(1)], [x + l, y - 2.4]], rnd() < 0.5 ? T.skyLines[0] : T.skyLines[1], 0.8 + rnd());
     }
     const hill = (base, amp, f, ph, fill, ink) => {
       const pts = [[-8, ground + 8]];
@@ -420,34 +525,34 @@
       pts.push([W + 8, ground + 8]);
       p.shape(pts, { fill, ink, w: 0.7, hatch: 0.5 });
     };
-    hill(13, 5, 0.024, 1, '#333c78', '#5a66a8');
-    hill(6, 3, 0.041, 4, '#264a66', '#4a7a90');
+    hill(13, 5, 0.024, 1, ...T.hills[0]);
+    hill(6, 3, 0.041, 4, ...T.hills[1]);
     const tree = (x, s) => {
-      p.limb([[x, ground + 1], [x + 0.4, ground - 6 * s]], '#5a3c4a', 1.8 * s);
-      p.shape([[-6, -6], [-7, -11], [-3, -16], [3, -16.5], [7, -11.5], [6, -6], [0, -4.6]].map(([a, b]) => [x + a * s, ground + b * s]), { fill: '#2c6a68' });
-      p.line([[x + 1 * s, ground - 13 * s], [x + 4 * s, ground - 11 * s]], '#7fc0a8', 0.8);
+      p.limb([[x, ground + 1], [x + 0.4, ground - 6 * s]], T.tree[0], 1.8 * s);
+      p.shape([[-6, -6], [-7, -11], [-3, -16], [3, -16.5], [7, -11.5], [6, -6], [0, -4.6]].map(([a, b]) => [x + a * s, ground + b * s]), { fill: T.tree[1] });
+      p.line([[x + 1 * s, ground - 13 * s], [x + 4 * s, ground - 11 * s]], T.tree[2], 0.8);
     };
     [[14, 0.9], [36, 0.7], [288, 0.8], [308, 1.05]].forEach(([x, s]) => tree(x, s));
 
-    const soil = ['#75506a', '#61435f', '#503754', '#412c48', '#33223b'], d = (H - ground) / soil.length;
+    const soil = T.soil, d = (H - ground) / soil.length;
     soil.forEach((color, i) => {
       const y = ground + i * d, pts = [];
       for (let x = -10; x <= W + 10; x += 16) pts.push([x, y + (i ? Math.sin(x * 0.05 + i * 2) * 2.6 : 0)]);
       pts.push([W + 10, H + 10], [-10, H + 10]);
-      p.shape(pts, { fill: color, hatch: 0, ink: i ? 'rgba(25,12,35,.4)' : null, w: 0.7 });
+      p.shape(pts, { fill: color, hatch: 0, ink: i ? T.soilInk : null, w: 0.7 });
     });
     for (let i = 0; i < (H - ground) * 9; i++) { // 泥土的蜡笔纹
       const x = rnd() * W, y = ground + 5 + rnd() * (H - ground), l = 4 + rnd() * 12;
-      p.line([[x, y], [x + l, y - l * 0.35]], rnd() < 0.5 ? 'rgba(255,215,235,.06)' : 'rgba(18,6,28,.13)', 0.7 + rnd());
+      p.line([[x, y], [x + l, y - l * 0.35]], rnd() < 0.5 ? T.soilLines[0] : T.soilLines[1], 0.7 + rnd());
     }
-    for (let i = 0; i < 26; i++) p.ell(rnd() * W, ground + 13 + rnd() * (H - ground - 18), 1 + rnd() * 1.4, 0.8 + rnd() * 0.6, { ink: 'rgba(230,200,230,.22)', w: 0.5 });
+    for (let i = 0; i < 26; i++) p.ell(rnd() * W, ground + 13 + rnd() * (H - ground - 18), 1 + rnd() * 1.4, 0.8 + rnd() * 0.6, { ink: T.pebble, w: 0.5 });
     const turf = [[-5, ground - 1]];
     for (let x = 5; x < W + 6; x += 10) turf.push([x, ground - 1 + p.j(0.5)]);
     for (let x = W + 6; x > -6; x -= 6) turf.push([x, ground + 4 + rnd() * 3]);
-    p.shape(turf, { fill: '#3f8a68', w: 0.8 });
-    for (let x = 1; x < W; x += 2.4) p.line([[x, ground], [x + p.j(1.4), ground - 2 - rnd() * 2.6]], rnd() < 0.5 ? '#6bbf88' : '#2f7560', 0.7);
+    p.shape(turf, { fill: T.turf, w: 0.8 });
+    for (let x = 1; x < W; x += 2.4) p.line([[x, ground], [x + p.j(1.4), ground - 2 - rnd() * 2.6]], rnd() < 0.5 ? T.blades[0] : T.blades[1], 0.7);
     for (const [x, col] of [[25, '#ff9cc4'], [56, '#fff0a8'], [84, '#c8b4ff'], [224, '#ff9cc4'], [250, '#fff0a8'], [272, '#c8b4ff']]) {
-      p.line([[x, ground], [x + 0.5, ground - 4]], '#2f7560', 0.7);
+      p.line([[x, ground], [x + 0.5, ground - 4]], T.stem, 0.7);
       for (let a = 0; a < 5; a++) p.dot(x + 0.5 + Math.cos(a * 1.26) * 1.2, ground - 5 + Math.sin(a * 1.26) * 1.2, 0.85, col);
       p.dot(x + 0.5, ground - 5, 0.7, '#ffcf3a');
     }

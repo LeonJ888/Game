@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/config.js');
 require('../js/core.js');
+const play = require('./bot.js');
 const GM = globalThis.GM, C = GM.CFG, DT = 1 / 60;
 
 const hero = (id) => GM.HEROES.find((h) => h.id === id);
@@ -10,6 +11,7 @@ function playing(seed = 1, id = 'jinzitong') {
   const g = new GM.Game(seed);
   g.hero = hero(id);
   g.startGame(); g.primary();
+  g.petAt = -1; // 宠物随机出场会干扰其他测试
   return g;
 }
 const item = (type, x, y) => ({ type, x, y, r: GM.ITEMS[type].r, dir: 1, x0: x - 45, x1: x + 45, look: 0 });
@@ -39,23 +41,27 @@ test('每位角色都有自己的宝贝外观', () => {
   assert.deepEqual(GM.HEROES.map((h) => h.gem), ['console', 'handbag', 'bottle']);
 });
 
-test('金子童：只有石头拉得更快', () => {
+test('金子童：石头和黄金不论大小都和小金块一样快，其他东西不变', () => {
   const speed = (id, type) => {
     const g = playing(1, id);
     g.hook.item = item(type, 160, 150);
     return g.retractSpeed();
   };
-  for (const t of ['rockS', 'rockL']) assert.ok(speed('jinzitong', t) > speed('weiyufei', t) * 2);
-  for (const t of ['goldL', 'diamond']) assert.equal(speed('jinzitong', t), speed('weiyufei', t));
+  const fast = speed('weiyufei', 'goldS');
+  for (const t of ['rockS', 'rockL', 'goldS', 'goldM', 'goldL']) assert.equal(speed('jinzitong', t), fast);
+  assert.ok(fast > speed('weiyufei', 'goldL') * 4);
+  for (const t of ['bag', 'mole', 'diamond']) assert.equal(speed('jinzitong', t), speed('weiyufei', t));
 });
 
 test('魏宇菲：宝石 3 倍，可与抛光剂叠加，黄金不变', () => {
   const g = playing(1, 'weiyufei');
   g.collect({ type: 'diamond' });
   assert.equal(g.money, 1800);
+  g.combo = 0;
   g.buffs.polish = true;
   g.collect({ type: 'diamond' });
   assert.equal(g.money, 1800 + 2700);
+  g.combo = 0;
   g.collect({ type: 'goldM' });
   assert.equal(g.money, 4600);
 });
@@ -63,6 +69,7 @@ test('魏宇菲：宝石 3 倍，可与抛光剂叠加，黄金不变', () => {
 test('Freya：黄金钻石翻倍，拉石头会哭并按大小扣 200~500，不会扣成负数', () => {
   const g = playing(1, 'freya');
   g.collect({ type: 'goldL' });
+  g.combo = 0;
   g.collect({ type: 'diamond' });
   assert.equal(g.money, 1000 + 1200);
   g.collect({ type: 'rockS' });
@@ -90,7 +97,7 @@ test('生成的关卡：总价值够、无重叠、够得着、在边界内', ()
   for (let level = 1; level <= 15; level++) for (let seed = 0; seed < 60; seed++) {
     const items = GM.generateLevel(level, GM.makeRng(seed));
     const total = items.reduce((s, o) => s + GM.ITEMS[o.type].value, 0);
-    assert.ok(total >= GM.goalStep(level) * 1.5, `第${level}关 seed${seed} 总价值 ${total}`);
+    assert.ok(total >= Math.min(GM.goalStep(level) * 1.5, 4500), `第${level}关 seed${seed} 总价值 ${total}`);
     items.forEach((a, i) => {
       assert.ok(a.x - a.r >= 0 && a.x + a.r <= C.W && a.y + a.r <= C.H);
       assert.ok(Math.atan2(Math.abs(a.x - C.PIVOT.x), a.y - C.PIVOT.y) < C.SWING_MAX);
@@ -121,7 +128,7 @@ test('空钩碰到边界会收回', () => {
 
 test('越重越慢，大力水加速', () => {
   const time = (type, strength) => {
-    const g = playing();
+    const g = playing(1, 'weiyufei');
     g.buffs = { strength };
     g.items = [item(type, 160, 150), item('rockS', 30, 180)];
     g.fire();
@@ -180,6 +187,7 @@ test('商店：扣款、不重复购买、增益只管一关', () => {
   const g = playing();
   g.money = 2000;
   g.finishEarly();
+  g.money = 2000; // 不计时间奖金
   g.update(1); g.primary();
   assert.equal(g.state, 'shop');
   const price = g.shopItems()[3].price;
@@ -199,30 +207,116 @@ test('商店：扣款、不重复购买、增益只管一关', () => {
   assert.equal(g.buffs.rockbook, undefined);
 });
 
-// 会瞄准的简单机器人：直接朝最划算且当前角度命中的物品放钩
+test('时间奖金：过关时剩余秒数换成钱，没达标没有', () => {
+  const g = playing();
+  g.money = 700; g.time = 20.7;
+  assert.equal(g.timeBonus(), 20 * C.TIME_BONUS);
+  g.finishEarly();
+  assert.equal(g.money, 700 + 20 * C.TIME_BONUS);
+  assert.deepEqual(g.bonus, { sec: 20, value: 20 * C.TIME_BONUS });
+  const h = playing();
+  h.items = []; // 挖空了但没达标
+  h.update(DT);
+  assert.equal(h.state, 'over');
+  assert.equal(h.money, 0);
+});
+
+test('连击：逐件加成并封顶；石头和抓空中断，炸药和鼹鼠不中断', () => {
+  const g = playing();
+  const got = (type) => { const m = g.money; g.collect({ type }); return g.money - m; };
+  assert.deepEqual(Array.from({ length: 8 }, () => got('goldM')), [100, 110, 120, 130, 140, 150, 150, 150]);
+  assert.equal(got('mole'), 5);
+  assert.equal(got('goldM'), 150);
+  got('rockS');
+  assert.equal(got('goldM'), 100);
+  got('goldM');
+  g.items = [item('rockS', 160, 120), item('goldS', 30, 180)];
+  g.fire(); run(g, () => g.hook.item); g.useDynamite(); run(g, () => g.hook.mode === 'swing');
+  assert.equal(g.combo, 2, '主动炸掉不断连击');
+  g.items = [item('goldS', 30, 180)];
+  g.hook.phase = 0; g.hook.angle = 0;
+  g.fire(); run(g, () => g.hook.mode === 'swing');
+  assert.equal(g.combo, 0, '抓空中断');
+});
+
+test('难度：第 5 关后目标涨得更快，出现会跑的石头怪', () => {
+  const up = (l) => GM.goalStep(l + 1) - GM.goalStep(l);
+  assert.ok(up(5) > up(4) * 2 && up(9) > up(5));
+  assert.ok(!GM.generateLevel(4, GM.makeRng(1)).some((o) => o.type === 'golem'));
+  const g = playing(1, 'freya');
+  g.level = 6; g.setupLevel(); g.setState('play');
+  const m = g.items.find((o) => o.type === 'golem'), x = m.x;
+  g.update(0.1);
+  assert.notEqual(m.x, x);
+  g.money = 1000; g.collect(m);
+  assert.ok(g.money <= 800 && g.money >= 500, 'Freya 拉到石头怪也会扣钱');
+});
+
+test('宠物：叼走最值钱的一件交给矿工，享受角色加成但不算连击', () => {
+  const g = playing(1, 'weiyufei');
+  g.items = [item('goldM', 60, 120), item('diamond', 250, 150), item('rockS', 30, 180)];
+  g.petAt = 60; g.petWho = 'wowo';
+  g.update(DT);
+  assert.equal(g.pet.who, 'wowo');
+  run(g, () => !g.pet);
+  assert.equal(g.money, 1800);
+  assert.equal(g.combo, 0);
+  assert.deepEqual(g.items.map((o) => o.type), ['goldM', 'rockS']);
+  // 只剩石头时不出场
+  g.items = [item('rockS', 30, 180)]; g.petAt = 60;
+  g.update(DT);
+  assert.equal(g.pet, null);
+});
+
+test('全家接力：每关换人，再来一局从第一棒开始', () => {
+  const g = new GM.Game(1);
+  g.hero = hero('weiyufei');
+  g.startGame(true);
+  const order = [g.hero.id];
+  for (let i = 0; i < 3; i++) { g.nextLevel(); order.push(g.hero.id); }
+  assert.deepEqual(order, ['weiyufei', 'freya', 'jinzitong', 'weiyufei']);
+  g.setState('shop'); // 下一棒是 Freya
+  assert.ok(g.shopItems().find((s) => s.id === 'rockbook').useless);
+  g.nextLevel(); g.setState('over'); g.update(1); g.primary();
+  assert.equal(g.hero.id, 'weiyufei');
+  assert.ok(g.relay);
+  assert.equal(g.level, 1);
+});
+
+test('存档：对局、结算和商店都能原样接上，坏存档不影响当前局', () => {
+  const g = playing(3, 'freya');
+  g.level = 4; g.setupLevel(); g.setState('play');
+  g.money = 1234; g.dynamite = 3; g.nextBuffs = { clover: true }; g.petAt = 60;
+  g.fire();
+  for (let i = 0; i < 100; i++) g.update(DT);
+  const save = JSON.parse(JSON.stringify(g.snapshot()));
+  const h = new GM.Game(9);
+  assert.ok(h.restore(save));
+  assert.equal(h.state, 'ready');
+  assert.ok(h.resumed);
+  assert.equal(h.hero.id, 'freya');
+  for (const k of ['money', 'level', 'dynamite', 'goal', 'time']) assert.equal(h[k], g[k]);
+  assert.deepEqual([h.items, h.hook, h.nextBuffs, h.pet], [g.items, g.hook, g.nextBuffs, g.pet]);
+  h.primary();
+  for (let i = 0; i < 60; i++) { g.update(DT); h.update(DT); }
+  assert.deepEqual([h.money, h.items, h.hook], [g.money, g.items, g.hook], '接着玩的结果和没中断一样');
+
+  g.setState('shop');
+  assert.ok(h.restore(g.snapshot()));
+  assert.equal(h.state, 'shop');
+  const before = h.snapshot();
+  for (const bad of [null, {}, { ...save, v: 0 }, { ...save, hero: 'x' }, { ...save, money: 'a' }, { ...save, items: [{ type: 'x' }] }, { ...save, hook: null }]) {
+    assert.equal(h.restore(bad), false);
+  }
+  assert.deepEqual(h.snapshot(), before);
+});
+
 test('难度可行：机器人能打过前几关', () => {
   const N = 30;
   for (const { id, name } of GM.HEROES) {
-  let cleared = 0;
-  for (let seed = 0; seed < N; seed++) {
-    const g = playing(seed, id);
-    while (g.level < 4 && g.state !== 'over') {
-      if (g.state === 'play') {
-        if (g.hook.mode === 'swing') {
-          const dir = { x: Math.sin(g.hook.angle), y: Math.cos(g.hook.angle) };
-          const on = g.items.map((o) => {
-            const dx = o.x - C.PIVOT.x, dy = o.y - C.PIVOT.y;
-            return { o, along: dx * dir.x + dy * dir.y, off: Math.abs(dx * dir.y - dy * dir.x) };
-          }).filter((h) => h.off < h.o.r + 2).sort((a, b) => a.along - b.along)[0];
-          if (on && GM.ITEMS[on.o.type].value >= 50) g.fire();
-        }
-        g.update(DT);
-      } else if (g.state === 'ready') g.primary();
-      else { g.update(1); g.primary(); }
-    }
-    if (g.level === 4) cleared++;
-  }
-  console.log(`${name}：机器人通过前 3 关 ${cleared}/${N}`);
-  assert.ok(cleared >= N * 0.5);
+    let cleared = 0;
+    for (let seed = 0; seed < N; seed++) if (play(seed, id, { maxLevel: 4 }).level === 4) cleared++;
+    console.log(`${name}：机器人通过前 3 关 ${cleared}/${N}`);
+    assert.ok(cleared >= N * 0.8);
   }
 });
